@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Archivist Midnight — Command Center V7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blood: #8B1A1A;
+  --blood-bright: #C0392B;
+  --blood-dim: rgba(139,26,26,0.15);
+  --gold: #C9A84C;
+  --gold-dim: rgba(201,168,76,0.12);
+  --ash: #E8E0D4;
+  --ash-dim: #9A9189;
+  --dark: #080808;
+  --dark2: #0C0C0C;
+  --dark3: #111111;
+  --dark4: #181818;
+  --dark5: #202020;
+  --border: rgba(139,26,26,0.25);
+  --border-dim: rgba(255,255,255,0.06);
+  --green: #2ECC71;
+  --green-dim: rgba(46,204,113,0.1);
+  --mono: 'Share Tech Mono', monospace;
+  --display: 'Bebas Neue', sans-serif;
+  --body: 'Crimson Pro', serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body { background: var(--dark); color: var(--ash); font-family: var(--body); font-size: 17px; min-height: 100vh; overflow-x: hidden; }
+body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px); pointer-events: none; z-index: 9999; }
+
+/* HEADER */
+.hdr { background: var(--dark2); border-bottom: 1px solid var(--border); padding: 0 18px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 200; height: 52px; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-mark { width: 32px; height: 32px; background: var(--blood); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 18px; color: #fff; letter-spacing: .05em; flex-shrink: 0; }
+.logo-text { font-family: var(--display); font-size: 20px; letter-spacing: .12em; color: var(--ash); line-height: 1; }
+.logo-sub { font-family: var(--mono); font-size: 8px; color: var(--ash-dim); letter-spacing: .15em; margin-top: 2px; }
+.hdr-right { display: flex; align-items: center; gap: 10px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+.status-txt { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); letter-spacing: .12em; }
+
+/* TABS */
+.tabs { display: flex; background: var(--dark2); border-bottom: 1px solid var(--border-dim); overflow-x: auto; scrollbar-width: none; position: sticky; top: 52px; z-index: 100; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; padding: 11px 16px; cursor: pointer; color: var(--ash-dim); border-bottom: 2px solid transparent; white-space: nowrap; transition: all .18s; flex-shrink: 0; }
+.tab.act { color: var(--blood-bright); border-color: var(--blood-bright); }
+.tab:hover:not(.act) { color: var(--ash); }
+
+/* PAGES */
+.pg { display: none; padding: 18px 16px 100px; max-width: 880px; margin: 0 auto; }
+.pg.act { display: block; }
+
+/* SECTION LABEL */
+.sec { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); letter-spacing: .2em; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.sec::after { content: ''; flex: 1; height: 1px; background: var(--border-dim); }
+
+/* CARDS */
+.card { background: var(--dark3); border: 1px solid var(--border-dim); border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+.card-head { background: rgba(139,26,26,0.18); border-bottom: 1px solid var(--border); padding: 9px 16px; font-family: var(--mono); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--blood-bright); display: flex; align-items: center; justify-content: space-between; }
+.card-body { padding: 16px; }
+
+/* API KEY BOX */
+.api-box { background: linear-gradient(135deg, rgba(201,168,76,0.08) 0%, rgba(139,26,26,0.08) 100%); border: 1px solid rgba(201,168,76,0.25); border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; }
+.api-flex { display: flex; gap: 8px; align-items: center; }
+.api-saved { font-family: var(--mono); font-size: 9px; color: var(--green); margin-top: 6px; display: none; }
+.api-saved.show { display: block; }
+
+/* FORM ELEMENTS */
+.fld { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.lbl { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); letter-spacing: .15em; text-transform: uppercase; }
+select, input, textarea { background: var(--dark4); border: 1px solid var(--border-dim); border-radius: 3px; color: var(--ash); font-family: var(--mono); font-size: 12px; padding: 9px 11px; outline: none; width: 100%; transition: border-color .18s; -webkit-appearance: none; }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239A9189'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; }
+select:focus, input:focus, textarea:focus { border-color: var(--blood-bright); box-shadow: 0 0 0 2px rgba(192,57,43,0.18); }
+textarea { resize: vertical; min-height: 72px; line-height: 1.6; font-family: var(--body); font-size: 14px; }
+input[type=password] { letter-spacing: .08em; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.g4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+@media(max-width:520px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+
+/* STORY PICKER */
+.story-list { background: var(--dark4); border: 1px solid var(--border-dim); border-radius: 3px; max-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.story-list::-webkit-scrollbar { width: 4px; }
+.story-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.s-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background .12s; }
+.s-item:last-child { border-bottom: none; }
+.s-item:hover { background: rgba(255,255,255,0.03); }
+.s-item.selected { background: rgba(139,26,26,0.12); border-left: 2px solid var(--blood-bright); }
+.s-num { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); min-width: 20px; padding-top: 2px; flex-shrink: 0; }
+.s-title { font-size: 12px; color: var(--ash); flex: 1; line-height: 1.45; font-family: var(--mono); }
+.s-pw { font-family: var(--mono); font-size: 9px; color: var(--gold); border: 1px solid rgba(201,168,76,0.3); border-radius: 2px; padding: 1px 6px; white-space: nowrap; flex-shrink: 0; margin-top: 1px; }
+.s-actions { display: flex; gap: 6px; margin-bottom: 8px; }
+.sa { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); background: transparent; border: 1px solid var(--border-dim); border-radius: 3px; padding: 4px 10px; cursor: pointer; transition: all .15s; }
+.sa:hover { color: var(--ash); border-color: var(--ash-dim); }
+
+/* TOGGLES */
+.tg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+@media(max-width:400px) { .tg-grid { grid-template-columns: 1fr; } }
+.tog { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border-dim); border-radius: 3px; cursor: pointer; font-family: var(--mono); font-size: 10px; color: var(--ash-dim); transition: all .15s; user-select: none; }
+.tog input { display: none; }
+.tog.on { border-color: rgba(192,57,43,0.5); background: rgba(139,26,26,0.12); color: var(--ash); }
+.tg-dot { width: 8px; height: 8px; border: 1px solid currentColor; border-radius: 50%; flex-shrink: 0; transition: background .15s; }
+.tog.on .tg-dot { background: var(--blood-bright); border-color: var(--blood-bright); }
+
+/* BUTTONS */
+.btn-gen { width: 100%; padding: 15px; background: var(--blood); border: none; border-radius: 3px; color: #fff; font-family: var(--display); font-size: 18px; letter-spacing: .25em; cursor: pointer; transition: all .18s; position: relative; overflow: hidden; }
+.btn-gen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); transition: transform .4s; }
+.btn-gen:hover { background: var(--blood-bright); }
+.btn-gen:hover::after { transform: translateX(100%); }
+.btn-gen:active { transform: scale(.99); }
+.btn-gen:disabled { background: #2a0808; color: rgba(255,255,255,0.3); cursor: not-allowed; transform: none; }
+.btn-cont { width: 100%; padding: 11px; background: transparent; border: 1px solid var(--gold); border-radius: 3px; color: var(--gold); font-family: var(--mono); font-size: 11px; letter-spacing: .15em; text-transform: uppercase; cursor: pointer; transition: all .15s; margin-top: 8px; display: none; }
+.btn-cont.show { display: block; }
+.btn-cont:hover { background: var(--gold-dim); }
+.btn-sm { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); background: transparent; border: 1px solid var(--border-dim); border-radius: 3px; padding: 4px 10px; cursor: pointer; transition: all .15s; letter-spacing: .1em; }
+.btn-sm:hover { border-color: var(--gold); color: var(--gold); }
+.btn-sm.copied { border-color: var(--green); color: var(--green); }
+.btn-outline { width: 100%; padding: 10px; background: transparent; border: 1px solid var(--border); border-radius: 3px; color: var(--ash); font-family: var(--mono); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; cursor: pointer; transition: all .15s; margin-top: 6px; }
+.btn-outline:hover { background: var(--dark4); }
+
+/* PROGRESS */
+.prog-wrap { margin-top: 12px; display: none; }
+.prog-wrap.show { display: block; }
+.prog-bar { height: 2px; background: var(--dark5); border-radius: 1px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--blood), var(--blood-bright), var(--gold), var(--blood-bright), var(--blood)); background-size: 400% 100%; animation: shimmer 2s infinite; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+.prog-msg { font-family: var(--mono); font-size: 10px; color: var(--gold); margin-top: 7px; letter-spacing: .07em; }
+.prog-step { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.ps-item { font-family: var(--mono); font-size: 9px; padding: 3px 8px; border-radius: 2px; border: 1px solid var(--border-dim); color: var(--ash-dim); transition: all .3s; }
+.ps-item.active { border-color: var(--gold); color: var(--gold); }
+.ps-item.done { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+
+/* ERROR */
+.err { background: rgba(192,57,43,0.1); border: 1px solid var(--blood-bright); border-radius: 3px; padding: 12px; font-family: var(--mono); font-size: 10px; color: var(--blood-bright); margin-top: 10px; display: none; line-height: 1.6; }
+.err.show { display: block; }
+
+/* TASK CARDS */
+.task-card { background: var(--dark3); border: 1px solid var(--border-dim); border-radius: 4px; overflow: hidden; margin-bottom: 14px; display: none; animation: fadeup .35s ease; }
+.task-card.show { display: block; }
+@keyframes fadeup { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.task-head { padding: 10px 16px; border-bottom: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.02); }
+.task-phase { font-family: var(--mono); font-size: 8px; letter-spacing: .2em; text-transform: uppercase; color: var(--ash-dim); margin-bottom: 2px; }
+.task-title-label { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 7px; }
+.task-status { font-family: var(--mono); font-size: 9px; padding: 3px 9px; border-radius: 2px; border: 1px solid; display: flex; align-items: center; gap: 5px; }
+.task-status.running { border-color: var(--gold); color: var(--gold); }
+.task-status.done { border-color: var(--green); color: var(--green); }
+.task-status .spin { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; border-top-color: transparent; animation: spin .7s linear infinite; display: none; }
+.task-status.running .spin { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.task-body { padding: 16px 18px; font-family: var(--body); font-size: 15px; line-height: 1.85; color: var(--ash); white-space: pre-wrap; word-break: break-word; max-height: 600px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.task-body::-webkit-scrollbar { width: 4px; }
+.task-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.task-body.mono-body { font-family: var(--mono); font-size: 11px; line-height: 1.75; color: #9fc49f; }
+.task-foot { padding: 9px 16px; border-top: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; background: rgba(0,0,0,0.15); }
+.task-meta { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); }
+.task-meta span { color: var(--gold); margin-left: 4px; }
+
+/* ANALYSIS BLOCK */
+.analysis-block { background: var(--dark2); border: 1px solid var(--gold); border-radius: 4px; overflow: hidden; margin-bottom: 14px; display: none; animation: fadeup .5s ease; }
+.analysis-block.show { display: block; }
+.analysis-head { background: linear-gradient(135deg, rgba(201,168,76,0.18) 0%, rgba(139,26,26,0.18) 100%); border-bottom: 1px solid rgba(201,168,76,0.3); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; }
+.analysis-title { font-family: var(--display); font-size: 18px; letter-spacing: .12em; color: var(--gold); display: flex; align-items: center; gap: 10px; }
+
+/* META STRIP */
+.meta { background: var(--dark4); border: 1px solid var(--border-dim); border-radius: 3px; padding: 12px; margin-bottom: 14px; display: none; font-family: var(--mono); font-size: 10px; }
+.meta.show { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 10px; }
+.mk { font-size: 8px; color: var(--ash-dim); text-transform: uppercase; letter-spacing: .15em; margin-bottom: 2px; }
+.mv { color: var(--ash); }
+
+/* PIPELINE */
+.pl-step { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border-dim); align-items: flex-start; }
+.pl-step:last-child { border-bottom: none; }
+.pl-num { font-family: var(--mono); font-size: 11px; color: var(--blood-bright); min-width: 22px; padding-top: 2px; }
+.pl-title { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+.pl-desc { font-size: 13px; color: var(--ash-dim); line-height: 1.6; }
+.pl-tool { display: inline-block; font-family: var(--mono); font-size: 9px; color: var(--gold); border: 1px solid rgba(201,168,76,0.3); border-radius: 2px; padding: 2px 7px; margin-top: 5px; }
+
+/* SCHEDULE */
+.sg { display: grid; grid-template-columns: repeat(6,1fr); gap: 5px; margin-bottom: 14px; }
+.sd { border-radius: 3px; padding: 8px 4px; text-align: center; font-family: var(--mono); font-size: 9px; border: 1px solid var(--border-dim); }
+.sdn { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+.sn { background: rgba(10,10,30,0.8); border-color: rgba(60,60,120,0.4); color: #8080c0; }
+.so { background: var(--green-dim); border-color: rgba(46,204,113,0.25); color: #4ec97c; }
+.sm { background: var(--gold-dim); border-color: rgba(201,168,76,0.25); color: var(--gold); }
+.sb { border-radius: 3px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border-dim); }
+.sbt { font-family: var(--mono); font-size: 9px; font-weight: 600; margin-bottom: 8px; }
+.sk { font-size: 13px; color: var(--ash-dim); padding: 3px 0; display: flex; gap: 8px; line-height: 1.6; }
+.sk::before { content: "→"; color: rgba(255,255,255,0.2); flex-shrink: 0; }
+
+/* CHECKLIST */
+.ci { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border-dim); font-size: 14px; }
+.ci:last-child { border-bottom: none; }
+.cb2 { width: 17px; height: 17px; border-radius: 3px; border: 1px solid var(--border-dim); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; transition: all .15s; margin-top: 2px; }
+.cb2.done { background: var(--green); border-color: var(--green); color: #000; }
+.ccat { font-family: var(--mono); font-size: 9px; padding: 1px 6px; border-radius: 2px; border: 1px solid; flex-shrink: 0; margin-top: 3px; }
+.cat-p { border-color: rgba(192,57,43,.35); color: var(--blood-bright); }
+.cat-t { border-color: rgba(201,168,76,.35); color: var(--gold); }
+.cat-l { border-color: rgba(201,168,76,.35); color: var(--gold); }
+.cat-s { border-color: rgba(46,204,113,.35); color: #4ec97c; }
+.cat-e { border-color: rgba(46,204,113,.35); color: #4ec97c; }
+.cprog { height: 3px; background: var(--dark5); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+.cpf { height: 100%; background: var(--green); transition: width .3s; }
+
+/* YEAR GRID */
+.yg { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px,1fr)); gap: 8px; }
+.ym { background: var(--dark4); border: 1px solid var(--border-dim); border-radius: 3px; padding: 11px; transition: border-color .15s; }
+.ym:hover { border-color: var(--border); }
+.yn { font-family: var(--display); font-size: 16px; letter-spacing: .06em; margin-bottom: 4px; color: var(--ash); }
+.yw { font-family: var(--mono); font-size: 9px; color: var(--blood-bright); margin-bottom: 4px; letter-spacing: .07em; }
+.yd { font-size: 12px; color: var(--ash-dim); line-height: 1.5; }
+
+/* INFO / WARN BOXES */
+.info-box { background: var(--green-dim); border: 1px solid rgba(46,204,113,0.2); border-radius: 3px; padding: 10px 14px; font-family: var(--mono); font-size: 10px; color: #4ec97c; margin-bottom: 14px; line-height: 1.7; }
+.warn-box { background: var(--gold-dim); border: 1px solid rgba(201,168,76,0.2); border-radius: 3px; padding: 10px 14px; font-family: var(--mono); font-size: 10px; color: var(--gold); margin-bottom: 14px; line-height: 1.7; }
+
+/* FILE TRACKER */
+.file-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background .1s; }
+.file-row:last-child { border-bottom: none; }
+.file-row:hover { background: rgba(255,255,255,0.02); }
+.fn { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); min-width: 26px; padding-top: 2px; flex-shrink: 0; }
+.ft { font-family: var(--mono); font-size: 11px; color: var(--ash); flex: 1; line-height: 1.5; }
+.fpw { font-family: var(--mono); font-size: 9px; color: var(--gold); border: 1px solid rgba(201,168,76,0.22); border-radius: 2px; padding: 1px 6px; white-space: nowrap; flex-shrink: 0; }
+.fst { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 2px; border: 1px solid; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all .15s; }
+.fst-queued { border-color: var(--border-dim); color: var(--ash-dim); }
+.fst-scripted { border-color: rgba(234,179,8,.4); color: #eab308; background: rgba(234,179,8,.08); }
+.fst-recorded { border-color: rgba(249,115,22,.4); color: #f97316; background: rgba(249,115,22,.08); }
+.fst-edited { border-color: rgba(59,130,246,.4); color: #3b82f6; background: rgba(59,130,246,.08); }
+.fst-uploaded { border-color: rgba(46,204,113,.4); color: var(--green); background: var(--green-dim); }
+
+/* DASHBOARD */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-bottom: 18px; }
+.kpi-card { background: var(--dark3); border: 1px solid var(--border-dim); border-radius: 4px; padding: 14px; text-align: center; }
+.kpi-label { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.kpi-value { font-family: var(--display); font-size: 24px; color: var(--gold); letter-spacing: .05em; }
+.kpi-target { font-family: var(--mono); font-size: 9px; color: var(--ash-dim); margin-top: 4px; }
+.rev-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 10px; }
+.rev-table th { background: rgba(139,26,26,0.18); color: var(--blood-bright); padding: 8px 6px; text-align: left; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.rev-table td { padding: 7px 6px; border-bottom: 1px solid var(--border-dim); color: var(--ash); }
+.rev-table tr:hover { background: rgba(255,255,255,0.02); }
+.milestone { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-dim); }
+.milestone:last-child { border-bottom: none; }
+
+/* BATCH */
+.batch-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border-dim); font-family: var(--mono); font-size: 11px; }
+.batch-item:last-child { border-bottom: none; }
+.batch-remove { color: var(--blood-bright); cursor: pointer; font-size: 14px; }
+
+/* BOTTOM NAV */
+.bnav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--dark2); border-top: 1px solid var(--border-dim); display: flex; z-index: 200; padding-bottom: env(safe-area-inset-bottom); }
+.bb { flex: 1; padding: 9px 3px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-family: var(--mono); font-size: 8px; color: var(--ash-dim); transition: color .15s; background: none; border: none; letter-spacing: .04em; }
+.bb.act { color: var(--blood-bright); }
+.bi { font-size: 16px; line-height: 1; }
+
+/* TOOLS SECTION */
+.tool-card { background: var(--dark3); border: 1px solid var(--border-dim); border-radius: 4px; padding: 12px; margin-bottom: 8px; display: flex; gap: 12px; }
+.tool-icon { font-size: 24px; flex-shrink: 0; }
+.tool-name { font-family: var(--mono); font-size: 11px; color: var(--gold); letter-spacing: .08em; margin-bottom: 3px; }
+.tool-desc { font-size: 12px; color: var(--ash-dim); line-height: 1.5; }
+.tool-tag { display: inline-block; font-family: var(--mono); font-size: 8px; color: var(--ash-dim); border: 1px solid var(--border-dim); border-radius: 2px; padding: 1px 6px; margin-top: 4px; margin-right: 4px; }
+.tool-cost { font-family: var(--mono); font-size: 9px; color: var(--green); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-mark">AM</div>
+    <div>
+      <div class="logo-text">Archivist Midnight</div>
+      <div class="logo-sub">Command Center V7 · OMNIA VERITAS IN TENEBRIS</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="status-dot"></div>
+    <span class="status-txt" id="stsTxt">READY</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="tabBar">
+  <div class="tab act" onclick="gp('gen',this)">⚡ Generator</div>
+  <div class="tab" onclick="gp('batch',this)">📦 Batch</div>
+  <div class="tab" onclick="gp('files',this)">📁 156 Files</div>
+  <div class="tab" onclick="gp('dashboard',this)">📊 Dashboard</div>
+  <div class="tab" onclick="gp('tools',this)">🛠 Tools</div>
+  <div class="tab" onclick="gp('pipeline',this)">🔄 Pipeline</div>
+  <div class="tab" onclick="gp('schedule',this)">📅 Schedule</div>
+  <div class="tab" onclick="gp('year',this)">📆 Year Plan</div>
+  <div class="tab" onclick="gp('checklist',this)">✅ Pre-Upload</div>
+  <div class="tab" onclick="gp('settings',this)">⚙ Settings</div>
+</div>
+
+<!-- ══════════ GENERATOR ══════════ -->
+<div class="pg act" id="pg-gen">
+  <div class="api-box">
+    <div class="sec">Anthropic API Key</div>
+    <div class="api-flex">
+      <input type="password" id="apiKey" placeholder="sk-ant-api03-..." style="flex:1;" oninput="saveKey()">
+      <button class="btn-sm" onclick="toggleKey()" style="white-space:nowrap;">SHOW/HIDE</button>
+    </div>
+    <div class="api-saved" id="keySaved">✓ KEY SAVED — READY TO GENERATE</div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--ash-dim);margin-top:5px;">Get your key at console.anthropic.com → API Keys. Stored locally only.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">▌ CASE FILE PARAMETERS</div>
+    <div class="card-body">
+      <div class="g2">
+        <div class="fld">
+          <label class="lbl">Content Wing</label>
+          <select id="wing" onchange="loadWingStories()">
+            <option value="1">Wing 1 — Forensic True Crime</option>
+            <option value="2">Wing 2 — Paranormal Cold Cases</option>
+            <option value="3">Wing 3 — Analog Horror</option>
+            <option value="4">Wing 4 — Deep-Woods Mysteries</option>
+            <option value="5">Wing 5 — Night Shift Horror</option>
+            <option value="6">Wing 6 — Middle East Folklore</option>
+            <option value="7">Wing 7 — Cursed Objects</option>
+            <option value="8">Wing 8 — Psychological Unraveling</option>
+            <option value="9">Wing 9 — Liminal Spaces</option>
+            <option value="10">Wing 10 — Government Cover-Ups</option>
+            <option value="11">Wing 11 — Sleep Compendiums</option>
+            <option value="12">Wing 12 — Rituals & Occult</option>
+            <option value="13">Wing 13 — Sentient AI Horror</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="lbl">Reality Classification</label>
+          <select id="reality">
+            <option value="Semi-Real">Semi-Real (folklore + accounts)</option>
+            <option value="Real">Real (documented events)</option>
+            <option value="Fictional">Fictional (original horror)</option>
+            <option value="Mixed">Mixed blend</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label class="lbl">Story Title — select from 156 files or leave blank for AI</label>
+        <div class="s-actions">
+          <button class="sa" onclick="pickRand()">RANDOM PICK</button>
+          <button class="sa" onclick="clearPick()">CLEAR</button>
+        </div>
+        <div class="story-list" id="storyList"></div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--ash-dim);margin-top:5px;" id="selectedLabel">No story selected — AI will choose the best idea for this wing</div>
+      </div>
+
+      <div class="g4">
+        <div class="fld">
+          <label class="lbl">Video Format</label>
+          <select id="format">
+            <option value="Case Report (10-15 min)">Case Report 10–15 min</option>
+            <option value="Deep Dive (20-30 min)">Deep Dive 20–30 min</option>
+            <option value="Extended Case (30-60 min)">Extended Case 30–60 min</option>
+            <option value="Sleep Compendium (2-4 hrs)">Sleep Compendium 2–4 hrs</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="lbl">Tone</label>
+          <select id="tone">
+            <option value="slow-burn atmospheric dread, calm and understated narration">Slow-burn atmospheric</option>
+            <option value="fast-paced and viscerally shocking">Fast-paced shocking</option>
+            <option value="investigative documentary forensic authority">Documentary forensic</option>
+            <option value="deep psychological paranoia and unreliable reality">Psychological paranoia</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="lbl">Script Length</label>
+          <select id="scriptLen">
+            <option value="standard (8,000-10,000 characters per story)">Standard 8K–10K chars</option>
+            <option value="extended (12,000-15,000 characters per story)">Extended 12K–15K chars</option>
+            <option value="maximum (full cinematic, 15,000+ characters per story)">Maximum 15K+ chars</option>
+            <option value="ultra (25,000-40,000 characters, 30-60 min narration)">Ultra 25K–40K chars</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label class="lbl">Narration Voice</label>
+          <select id="voice">
+            <option value="Adam (deep, calm, American male)">Adam — Deep calm</option>
+            <option value="Josh (warm, young, American male)">Josh — Warm young</option>
+            <option value="Arnold (authoritative, deep, serious)">Arnold — Authoritative</option>
+            <option value="Rachel (female, composed, eerie)">Rachel — Eerie female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label class="lbl">Extra Instructions (optional)</label>
+        <textarea id="extra" placeholder="e.g. Set in Dubai at 2am on the airport road. The witness is a delivery driver. She smells oud perfume first. End completely unresolved."></textarea>
+      </div>
+
+      <div style="height:8px;"></div>
+      <div class="sec">What to generate</div>
+
+      <div class="tg-grid">
+        <label class="tog on" id="tg-titles"><input type="checkbox" checked onchange="tc(this,'tg-titles')"><span class="tg-dot"></span>5 SEO Title Options</label>
+        <label class="tog on" id="tg-script"><input type="checkbox" checked onchange="tc(this,'tg-script')"><span class="tg-dot"></span>Full Script (ElevenLabs ready)</label>
+        <label class="tog on" id="tg-images"><input type="checkbox" checked onchange="tc(this,'tg-images')"><span class="tg-dot"></span>20 Image Prompts (Ideogram)</label>
+        <label class="tog on" id="tg-thumbs"><input type="checkbox" checked onchange="tc(this,'tg-thumbs')"><span class="tg-dot"></span>3 Thumbnail Concepts</label>
+        <label class="tog on" id="tg-seo"><input type="checkbox" checked onchange="tc(this,'tg-seo')"><span class="tg-dot"></span>SEO + Tags + Description</label>
+        <label class="tog on" id="tg-capcut"><input type="checkbox" checked onchange="tc(this,'tg-capcut')"><span class="tg-dot"></span>CapCut Edit Guide</label>
+      </div>
+
+      <button class="btn-gen" id="genBtn" onclick="generate()">▌ GENERATE COMPLETE VIDEO PACKAGE</button>
+
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-bar"><div class="prog-fill"></div></div>
+        <div class="prog-msg" id="progMsg">Accessing the archive...</div>
+        <div class="prog-step" id="progSteps"></div>
+      </div>
+      <div class="err" id="errBox"></div>
+    </div>
+  </div>
+
+  <div class="meta" id="metaStrip"></div>
+
+  <!-- PHASE 1 TITLES -->
+  <div class="task-card" id="tc-titles">
+    <div class="task-head">
+      <div><div class="task-phase">Phase 01</div><div class="task-title-label"><span>🎯</span>Title Options — 5 SEO Titles</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-titles"><div class="spin"></div><span>Generating...</span></div>
+        <button class="btn-sm" onclick="cpBlock('tb-titles',this)">COPY</button>
+      </div>
+    </div>
+    <div class="task-body" id="tb-titles"></div>
+    <div class="task-foot"><div class="task-meta">Best title auto-selected<span id="tm-titles"></span></div></div>
+  </div>
+
+  <!-- PHASE 2 SCRIPT -->
+  <div class="task-card" id="tc-script">
+    <div class="task-head">
+      <div><div class="task-phase">Phase 02</div><div class="task-title-label"><span>📜</span>Full Horror Script — ElevenLabs Ready</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-script"><div class="spin"></div><span>Writing...</span></div>
+        <button class="btn-sm" onclick="cpBlock('tb-script',this)">COPY</button>
+      </div>
+    </div>
+    <div class="task-body" id="tb-script"></div>
+    <div class="task-foot">
+      <div class="task-meta" id="tm-script"></div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);" id="scriptStatus2"></div>
+    </div>
+  </div>
+  <button class="btn-cont" id="contBtn" onclick="continueScript()">▶ GET NEXT PART — CONTINUE SCRIPT</button>
+
+  <!-- PHASE 3 IMAGES -->
+  <div class="task-card" id="tc-images">
+    <div class="task-head">
+      <div><div class="task-phase">Phase 03</div><div class="task-title-label"><span>🎨</span>20 Image Prompts — Ideogram</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-images"><div class="spin"></div><span>Generating...</span></div>
+        <button class="btn-sm" onclick="cpBlock('tb-images',this)">COPY ALL</button>
+      </div>
+    </div>
+    <div class="task-body mono-body" id="tb-images"></div>
+    <div class="task-foot"><div class="task-meta">Paste all 20 into Ideogram<span id="tm-images"></span></div></div>
+  </div>
+
+  <!-- PHASE 4 THUMBNAILS -->
+  <div class="task-card" id="tc-thumbs">
+    <div class="task-head">
+      <div><div class="task-phase">Phase 04</div><div class="task-title-label"><span>🖼</span>Thumbnail Concepts A/B/C</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-thumbs"><div class="spin"></div><span>Generating...</span></div>
+        <button class="btn-sm" onclick="cpBlock('tb-thumbs',this)">COPY ALL</button>
+      </div>
+    </div>
+    <div class="task-body mono-body" id="tb-thumbs"></div>
+    <div class="task-foot"><div class="task-meta">Upload 3 to YouTube Thumbnail Test<span id="tm-thumbs"></span></div></div>
+  </div>
+
+  <!-- PHASE 5 SEO -->
+  <div class="task-card" id="tc-seo">
+    <div class="task-head">
+      <div><div class="task-phase">Phase 05</div><div class="task-title-label"><span>📊</span>SEO Package — YouTube Studio Ready</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-seo"><div class="spin"></div><span>Building...</span></div>
+        <button class="btn-sm" onclick="cpBlock('tb-seo',this)">COPY ALL</button>
+      </div>
+    </div>
+    <div class="task-body mono-body" id="tb-seo"></div>
+    <div class="task-foot"><div class="task-meta">Paste into YouTube Studio<span id="tm-seo"></span></div></div>
+  </div>
+
+  <!-- PHASE 6 CAPCUT -->
+  <div class="task-card" id="tc-capcut">
+    <div class="task-head">
+      <div><div class="task-phase">Phase 06</div><div class="task-title-label"><span>🎬</span>CapCut Edit Guide</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-capcut"><div class="spin"></div><span>Building...</span></div>
+        <button class="btn-sm" onclick="cpBlock('tb-capcut',this)">COPY ALL</button>
+      </div>
+    </div>
+    <div class="task-body mono-body" id="tb-capcut"></div>
+    <div class="task-foot"><div class="task-meta">Follow step-by-step in CapCut<span id="tm-capcut"></span></div></div>
+  </div>
+
+  <!-- PHASE 7 ANALYSIS -->
+  <div class="analysis-block" id="analysisBlock">
+    <div class="analysis-head">
+      <div class="analysis-title"><span>⚡</span><span>Phase 07 — Package Analysis</span></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="task-status running" id="ts-analysis"><div class="spin"></div><span>Analysing...</span></div>
+        <button class="btn-sm" onclick="cpBlock('analysis-body-content',this)">COPY REPORT</button>
+      </div>
+    </div>
+    <div id="analysis-body-content" style="padding:18px;font-family:var(--body);font-size:15px;line-height:1.85;color:var(--ash);white-space:pre-wrap;word-break:break-word;"></div>
+  </div>
+</div>
+
+<!-- ══════════ BATCH QUEUE ══════════ -->
+<div class="pg" id="pg-batch">
+  <div class="info-box">Select multiple stories → queue them → generate all packages sequentially. Each output auto-saves to production tracker.</div>
+  <div class="card">
+    <div class="card-head">▌ ADD TO QUEUE</div>
+    <div class="card-body">
+      <div class="g2" style="margin-bottom:12px;">
+        <div class="fld"><label class="lbl">Filter Wing</label><select id="batchWing" onchange="renderBatchStories()"><option value="all">All Wings</option></select></div>
+        <div class="fld" style="justify-content:flex-end;"><br><div style="display:flex;gap:6px;"><button class="sa" onclick="batchSelectAll()">SELECT ALL</button><button class="sa" onclick="batchClearAll()">CLEAR ALL</button></div></div>
+      </div>
+      <div id="batchStories" style="max-height:300px;overflow-y:auto;background:var(--dark4);border:1px solid var(--border-dim);border-radius:3px;padding:8px;"></div>
+      <button class="btn-outline" onclick="addToQueue()" style="margin-top:10px;">+ ADD SELECTED TO QUEUE</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">▌ GENERATION QUEUE<span id="queueCount" style="color:var(--ash-dim);">0 items</span></div>
+    <div class="card-body">
+      <div id="queueList" style="min-height:40px;"></div>
+      <button class="btn-gen" id="batchGenBtn" onclick="generateBatch()" style="margin-top:12px;">▌ GENERATE ALL QUEUED PACKAGES</button>
+      <div class="prog-wrap" id="batchProgWrap">
+        <div class="prog-bar"><div class="prog-fill" id="batchProgFill" style="width:0%;transition:width .5s;"></div></div>
+        <div class="prog-msg" id="batchProgMsg"></div>
+      </div>
+      <div id="batchResults" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 156 FILES ══════════ -->
+<div class="pg" id="pg-files">
+  <div class="info-box">156 single-story files — 12 per wing. Click status badge to advance. Tap title to load into Generator.</div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;" id="wingFilters"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;" id="statusFilters"></div>
+  <div style="font-family:var(--mono);font-size:10px;color:var(--ash-dim);margin-bottom:10px;">
+    Overall: <span id="overallProg" style="color:var(--green);">0/156</span> uploaded
+    <div class="cprog" style="margin-top:4px;"><div class="cpf" id="overallBar" style="width:0%;"></div></div>
+  </div>
+  <div id="allFiles"></div>
+</div>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="pg" id="pg-dashboard">
+  <div class="sec">Key Performance Indicators — Targets</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">CTR Target</div><div class="kpi-value">4–10%</div><div class="kpi-target">M1-6: 4-7% · M7-12: 6-10%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Avg View Duration</div><div class="kpi-value">&gt;50%</div><div class="kpi-target">M1-6: >50% · M7-12: >60%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Sub Conversion</div><div class="kpi-value">2–4%</div><div class="kpi-target">M1-6: 1.5-2.5% · M7-12: 2-4%</div></div>
+    <div class="kpi-card"><div class="kpi-label">RPM Target</div><div class="kpi-value">$4–$7</div><div class="kpi-target">M1-6: $4-5 · M7-12: $5.50-7</div></div>
+    <div class="kpi-card"><div class="kpi-label">Monthly Uploads</div><div class="kpi-value">12</div><div class="kpi-target">Mon+Wed+Fri = 12/month</div></div>
+    <div class="kpi-card"><div class="kpi-label">Monthly Cost</div><div class="kpi-value">$53–61</div><div class="kpi-target">Full AI stack · $0 talent</div></div>
+  </div>
+
+  <div class="sec">Revenue Projections — Year 1</div>
+  <div class="card">
+    <div class="card-body" style="overflow-x:auto;">
+      <table class="rev-table">
+        <thead><tr><th>Month</th><th>Subs</th><th>Views</th><th>RPM</th><th>Ad Revenue</th><th>Actual Rev</th></tr></thead>
+        <tbody id="revTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">Growth Milestones</div>
+  <div class="card">
+    <div class="card-body" id="milestones"></div>
+  </div>
+</div>
+
+<!-- ══════════ TOOLS ══════════ -->
+<div class="pg" id="pg-tools">
+  <div class="sec">AI Production Stack — Core Tools</div>
+  <div class="tool-card"><div class="tool-icon">🤖</div><div><div class="tool-name">Claude Pro / API</div><div class="tool-desc">Script, titles, image prompts, SEO, analysis — the brain of the entire operation. This app runs on it.</div><div class="tool-tag">CORE</div><div class="tool-tag">PHONE + DESKTOP</div><div class="tool-cost">$1-$2/mo API · or $20/mo Pro</div></div></div>
+  <div class="tool-card"><div class="tool-icon">🎙</div><div><div class="tool-name">ElevenLabs</div><div class="tool-desc">AI voice narration. Adam voice, 0.85 speed, Stability 0.75, Similarity 0.65. Documentary/Storyteller preset. US accent targeting.</div><div class="tool-tag">CORE</div><div class="tool-tag">PHONE</div><div class="tool-cost">$22/mo Creator plan</div></div></div>
+  <div class="tool-card"><div class="tool-icon">🖼</div><div><div class="tool-name">Ideogram</div><div class="tool-desc">AI image generation. 20 cinematic horror renders per video with 8K prefix. Batch generate on off days.</div><div class="tool-tag">CORE</div><div class="tool-tag">DESKTOP</div><div class="tool-cost">Free tier – $7/mo Basic</div></div></div>
+  <div class="tool-card"><div class="tool-icon">🎬</div><div><div class="tool-name">CapCut Desktop</div><div class="tool-desc">ALL video editing. Timeline assembly, VHS overlays, glitch transitions, colour grade, auto-captions, branded intro/outro. No InVideo needed.</div><div class="tool-tag">CORE</div><div class="tool-tag">DESKTOP</div><div class="tool-cost">FREE</div></div></div>
+  <div class="tool-card"><div class="tool-icon">🎨</div><div><div class="tool-name">Canva Pro</div><div class="tool-desc">Thumbnail design + A/B/C variations. Combine Ideogram renders + Kittl horror fonts + power word overlays.</div><div class="tool-tag">CORE</div><div class="tool-tag">DESKTOP</div><div class="tool-cost">$15/mo</div></div></div>
+
+  <div class="sec">Compliance & Quality Tools</div>
+  <div class="tool-card"><div class="tool-icon">✍️</div><div><div class="tool-name">Quillbot</div><div class="tool-desc">Compliance pass on EVENT CORE sections. Paraphrase mode rewrites any instructional language as witness testimony. Demonetisation firewall.</div><div class="tool-tag">SAFETY</div><div class="tool-tag">PHONE</div><div class="tool-cost">FREE</div></div></div>
+
+  <div class="sec">Audio & Visual Assets</div>
+  <div class="tool-card"><div class="tool-icon">🎵</div><div><div class="tool-name">Epidemic Sound</div><div class="tool-desc">SFX stems + horror ambient music. Remove drums during narration. All tracks YouTube-cleared.</div><div class="tool-tag">AUDIO</div><div class="tool-cost">$15/mo Creator</div></div></div>
+  <div class="tool-card"><div class="tool-icon">🔤</div><div><div class="tool-name">Kittl</div><div class="tool-desc">Horror display fonts: SPELTALE, MOKOTO, NO SIGNAL, DUSK DEMON. For thumbnail power word overlays.</div><div class="tool-tag">FONTS</div><div class="tool-cost">FREE tier</div></div></div>
+
+  <div class="sec">Distribution & Analytics</div>
+  <div class="tool-card"><div class="tool-icon">📺</div><div><div class="tool-name">YouTube Studio</div><div class="tool-desc">Upload, SEO paste, thumbnail A/B test, scheduling Mon/Wed/Fri 8-9pm UAE. Analytics for retention + CTR tracking.</div><div class="tool-tag">PLATFORM</div><div class="tool-cost">FREE</div></div></div>
+  <div class="tool-card"><div class="tool-icon">☁️</div><div><div class="tool-name">Google Drive</div><div class="tool-desc">Phone-to-desktop bridge. ElevenLabs audio syncs from phone → desktop for CapCut pickup. 15GB free.</div><div class="tool-tag">BRIDGE</div><div class="tool-cost">FREE</div></div></div>
+
+  <div class="sec">Growth Accelerators — Recommended Additions</div>
+  <div class="tool-card" style="border-color:rgba(201,168,76,0.3);"><div class="tool-icon">📊</div><div><div class="tool-name">TubeBuddy / vidIQ</div><div class="tool-desc">YouTube SEO optimizer. Real-time tag scoring, competitor analysis, best publish time prediction, A/B thumbnail testing with data.</div><div class="tool-tag">GROWTH</div><div class="tool-tag">RECOMMENDED</div><div class="tool-cost">Free – $7.50/mo</div></div></div>
+  <div class="tool-card" style="border-color:rgba(201,168,76,0.3);"><div class="tool-icon">🔍</div><div><div class="tool-name">Google Trends</div><div class="tool-desc">Track horror search trends in real-time. Time your wing launches to peak interest moments. Plan seasonal content spikes.</div><div class="tool-tag">RESEARCH</div><div class="tool-tag">RECOMMENDED</div><div class="tool-cost">FREE</div></div></div>
+  <div class="tool-card" style="border-color:rgba(201,168,76,0.3);"><div class="tool-icon">🎯</div><div><div class="tool-name">Thumblytics</div><div class="tool-desc">Advanced thumbnail A/B testing with click-through heatmaps. See exactly where viewers' eyes land. Optimise before publishing.</div><div class="tool-tag">CTR</div><div class="tool-tag">RECOMMENDED</div><div class="tool-cost">Free – $9/mo</div></div></div>
+  <div class="tool-card" style="border-color:rgba(201,168,76,0.3);"><div class="tool-icon">💬</div><div><div class="tool-name">Discord Community</div><div class="tool-desc">Build an Archivist Midnight community. Case file discussions, listener submissions, early access. Converts viewers → superfans.</div><div class="tool-tag">COMMUNITY</div><div class="tool-tag">RECOMMENDED</div><div class="tool-cost">FREE</div></div></div>
+  <div class="tool-card" style="border-color:rgba(201,168,76,0.3);"><div class="tool-icon">🔗</div><div><div class="tool-name">Linktree / Beacons</div><div class="tool-desc">Single link in YouTube bio. Links to all platforms, merch, Discord, Patreon, affiliate links. Professional presence.</div><div class="tool-tag">MONETISATION</div><div class="tool-tag">RECOMMENDED</div><div class="tool-cost">FREE</div></div></div>
+  <div class="tool-card" style="border-color:rgba(201,168,76,0.3);"><div class="tool-icon">📱</div><div><div class="tool-name">TikTok / Shorts Repurpose</div><div class="tool-desc">Clip 60-sec hooks from each video → post as Shorts/TikTok/Reels. Free discovery engine. 3x growth velocity.</div><div class="tool-tag">GROWTH</div><div class="tool-tag">RECOMMENDED</div><div class="tool-cost">FREE</div></div></div>
+
+  <div class="warn-box" style="margin-top:14px;">TOTAL MONTHLY COST: $53–$61 for core stack · $0 talent · 100% AI-powered production. Add TubeBuddy/vidIQ for $7.50/mo for SEO acceleration.</div>
+</div>
+
+<!-- ══════════ PIPELINE ══════════ -->
+<div class="pg" id="pg-pipeline">
+  <div class="info-box">8-step pipeline. Steps 1–5 on phone during night shifts. Steps 6–8 on desktop during off days.</div>
+  <div class="card">
+    <div class="card-head">▌ 8-STEP PRODUCTION PIPELINE</div>
+    <div class="card-body">
+      <div class="pl-step"><div class="pl-num">01</div><div><div class="pl-title">Title + Script Generation</div><div class="pl-desc">This app → Generator tab → select story → Generate → 5 titles + full script with ElevenLabs pacing. If truncated, tap GET NEXT PART.</div><span class="pl-tool">CLAUDE PRO · PHONE · 45 MIN</span></div></div>
+      <div class="pl-step"><div class="pl-num">02</div><div><div class="pl-title">Compliance Pass</div><div class="pl-desc">Quillbot → paste EVENT CORE sections → Paraphrase mode → rewrites instructional language as witness testimony.</div><span class="pl-tool">QUILLBOT · PHONE · 15 MIN</span></div></div>
+      <div class="pl-step"><div class="pl-num">03</div><div><div class="pl-title">Image + Thumbnail Prompts</div><div class="pl-desc">This app → 20 Ideogram prompts + 3 thumbnail A/B/C concepts → save to Notes.</div><span class="pl-tool">CLAUDE PRO · PHONE · 10 MIN</span></div></div>
+      <div class="pl-step"><div class="pl-num">04</div><div><div class="pl-title">Voice Narration</div><div class="pl-desc">ElevenLabs → paste script → Adam voice, 0.85 speed → export → Google Drive.</div><span class="pl-tool">ELEVENLABS · PHONE · 30 MIN</span></div></div>
+      <div class="pl-step"><div class="pl-num">05</div><div><div class="pl-title">Cloud Upload</div><div class="pl-desc">Google Drive syncs ElevenLabs audio from phone to desktop automatically.</div><span class="pl-tool">GOOGLE DRIVE · PHONE · 5 MIN</span></div></div>
+      <div class="pl-step"><div class="pl-num">06</div><div><div class="pl-title">Visual Generation</div><div class="pl-desc">Ideogram desktop → paste 20 image prompts → batch generate → download all renders.</div><span class="pl-tool">IDEOGRAM · DESKTOP · 60 MIN</span></div></div>
+      <div class="pl-step"><div class="pl-num">07</div><div><div class="pl-title">Full Video — CapCut</div><div class="pl-desc">Import audio + visuals → timeline assembly → VHS overlays → glitch transitions → SFX → captions → export 1080p.</div><span class="pl-tool">CAPCUT · DESKTOP · 3-4 HRS</span></div></div>
+      <div class="pl-step"><div class="pl-num">08</div><div><div class="pl-title">Thumbnail + Upload</div><div class="pl-desc">Canva Pro → 3 A/B/C thumbnails → YouTube Studio → paste SEO → schedule → Thumbnail Test.</div><span class="pl-tool">CANVA + YT STUDIO · DESKTOP · 90 MIN</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCHEDULE ══════════ -->
+<div class="pg" id="pg-schedule">
+  <div class="info-box">6-day rotating cycle. Every cycle = 2 finished videos. 5 cycles/month = 10 regular + 2 sleep compendiums = 12 uploads.</div>
+  <div class="card">
+    <div class="card-head">▌ 6-DAY SHIFT PATTERN</div>
+    <div class="card-body">
+      <div class="sg">
+        <div class="sd sn"><div class="sdn">D1</div>Night<div style="font-size:8px;margin-top:2px;">Generator</div></div>
+        <div class="sd sn"><div class="sdn">D2</div>Night<div style="font-size:8px;margin-top:2px;">ElevenLabs</div></div>
+        <div class="sd so"><div class="sdn">D3</div>OFF<div style="font-size:8px;margin-top:2px;">Ideogram+CC</div></div>
+        <div class="sd so"><div class="sdn">D4</div>OFF<div style="font-size:8px;margin-top:2px;">Upload</div></div>
+        <div class="sd sm"><div class="sdn">D5</div>Morn<div style="font-size:8px;margin-top:2px;">Thumb Test</div></div>
+        <div class="sd sm"><div class="sdn">D6</div>Morn<div style="font-size:8px;margin-top:2px;">Next Prep</div></div>
+      </div>
+      <div class="sb" style="background:rgba(10,10,30,0.5);border-color:rgba(60,60,120,0.3);">
+        <div class="sbt"><span style="font-family:var(--mono);font-size:9px;background:rgba(30,30,80,0.8);color:#8080c0;padding:2px 8px;border-radius:2px;">NIGHT DAYS 1–2 · PHONE · 2–3 HRS</span></div>
+        <div class="sk" style="color:#5858a0;">D1: Pick story → Generate → save Titles + Script to Notes</div>
+        <div class="sk" style="color:#5858a0;">D1: If truncated → GET NEXT PART → copy continuation</div>
+        <div class="sk" style="color:#5858a0;">D1: Paste EVENT CORE into Quillbot → Paraphrase → save</div>
+        <div class="sk" style="color:#5858a0;">D2: ElevenLabs → paste script → narration → Google Drive</div>
+        <div class="sk" style="color:#5858a0;">D2: Copy 20 image prompts + 3 thumbnail prompts → Notes</div>
+      </div>
+      <div class="sb" style="background:var(--green-dim);border-color:rgba(46,204,113,0.2);">
+        <div class="sbt"><span style="font-family:var(--mono);font-size:9px;background:rgba(46,204,113,0.15);color:#4ec97c;padding:2px 8px;border-radius:2px;">OFF DAYS 3–4 · DESKTOP · 7H+ EACH</span></div>
+        <div class="sk">D3: Ideogram → paste prompts → generate + download visuals</div>
+        <div class="sk">D3: CapCut → import audio + visuals → full assembly Video 1</div>
+        <div class="sk">D3: VHS overlays, transitions, colour grade, captions → export</div>
+        <div class="sk">D4: Repeat CapCut for Video 2 → export</div>
+        <div class="sk">D4: Canva → 3 A/B/C thumbnails per video</div>
+        <div class="sk">D4: YouTube Studio → upload → paste SEO → schedule → Thumbnail Test</div>
+      </div>
+      <div class="sb" style="background:var(--gold-dim);border-color:rgba(201,168,76,0.2);">
+        <div class="sbt"><span style="font-family:var(--mono);font-size:9px;background:rgba(201,168,76,0.12);color:var(--gold);padding:2px 8px;border-radius:2px;">MORNING DAYS 5–6 · PHONE · 2H AFTER WORK</span></div>
+        <div class="sk">D5: YouTube Thumbnail Test → pick winner → micro change</div>
+        <div class="sk">D5: Reply to pinned comments · Discord · 30 min max</div>
+        <div class="sk">D6: Load next title → begin next cycle</div>
+        <div class="sk">D6: Download new Epidemic Sound SFX → Google Drive</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">▌ WEEKLY UPLOAD SCHEDULE</div>
+    <div class="card-body">
+      <div class="pl-step"><div class="pl-num" style="color:#4ec97c;">MON</div><div><div class="pl-title">8:00 PM UAE — Case Report (10–15 min)</div><div class="pl-desc">Core single-story. Thumbnail Test with 3 macro variations at publish.</div></div></div>
+      <div class="pl-step"><div class="pl-num" style="color:var(--gold);">WED</div><div><div class="pl-title">8:00 PM UAE — Deep Dive (20–30 min)</div><div class="pl-desc">Lore expansion or extended case. Higher watch time = more mid-roll revenue.</div></div></div>
+      <div class="pl-step"><div class="pl-num" style="color:var(--blood-bright);">FRI</div><div><div class="pl-title">9:00 PM UAE — Sleep Compendium (2–4 hrs)</div><div class="pl-desc">Compiled from month's CapCut projects + ambient bed. Passive weekend revenue.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ YEAR PLAN ══════════ -->
+<div class="pg" id="pg-year">
+  <div class="info-box">12-month wing rotation. Each month = 10 regular + 2 sleep compendiums = 12 uploads. 144 total year 1.</div>
+  <div class="card">
+    <div class="card-head">▌ 12-MONTH CONTENT ROTATION</div>
+    <div class="card-body">
+      <div class="yg">
+        <div class="ym"><div class="yn">January</div><div class="yw">Wing 6 · Middle East Folklore</div><div class="yd">Launch with hero niche. Zero competition. UAE authenticity.</div></div>
+        <div class="ym"><div class="yn">February</div><div class="yw">Wing 1 · Forensic True Crime</div><div class="yd">High CPM US audience. FBI archival aesthetic.</div></div>
+        <div class="ym"><div class="yn">March</div><div class="yw">Wing 3 · Analog Horror</div><div class="yd">VHS effects peak. Found footage. Gen Z tech paranoia.</div></div>
+        <div class="ym"><div class="yn">April</div><div class="yw">Wing 2 · Paranormal Cold Cases</div><div class="yd">Spring mystery peak. Unsolved + paranormal retention.</div></div>
+        <div class="ym"><div class="yn">May</div><div class="yw">Wing 5 · Night Shift Horror</div><div class="yd">Creator authenticity. You work shifts — real voice.</div></div>
+        <div class="ym"><div class="yn">June</div><div class="yw">Wing 10 · Gov Cover-Ups</div><div class="yd">Highest CPM wing. Peak US summer viewing.</div></div>
+        <div class="ym"><div class="yn">July</div><div class="yw">Wing 6 · Middle East Folklore</div><div class="yd">Return to hero niche. New Jinn legends. Desert summer.</div></div>
+        <div class="ym"><div class="yn">August</div><div class="yw">Wing 9 · Liminal Spaces</div><div class="yd">Backrooms + abandoned UAE locations. Ideogram shines.</div></div>
+        <div class="ym"><div class="yn">September</div><div class="yw">Wing 7 · Cursed Objects</div><div class="yd">Pre-Halloween spike. Object-focused horror renders.</div></div>
+        <div class="ym"><div class="yn">October</div><div class="yw">Wing 4 · Deep-Woods</div><div class="yd">Halloween peak. Maximum global horror traffic.</div></div>
+        <div class="ym"><div class="yn">November</div><div class="yw">Wing 13 · Sentient AI</div><div class="yd">Post-Halloween. AI horror trend. Tech crossover.</div></div>
+        <div class="ym"><div class="yn">December</div><div class="yw">Wing 8 · Psych Unraveling</div><div class="yd">Winter depth. Slow-burn atmospheric. Sleep comp peak.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CHECKLIST ══════════ -->
+<div class="pg" id="pg-checklist">
+  <div class="info-box">Complete every item before scheduling. All 15 must be checked before any video goes live.</div>
+  <div class="card">
+    <div class="card-head">▌ PRE-UPLOAD MASTER CHECKLIST</div>
+    <div class="card-body">
+      <div id="chkList"></div>
+      <div class="cprog"><div class="cpf" id="cpf" style="width:0%;"></div></div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--ash-dim);margin-top:6px;" id="cpl">0 / 15 complete</div>
+    </div>
+  </div>
+  <button class="btn-outline" onclick="resetChk()">RESET FOR NEXT VIDEO</button>
+</div>
+
+<!-- ══════════ SETTINGS ══════════ -->
+<div class="pg" id="pg-settings">
+  <div class="card">
+    <div class="card-head">▌ API & CHANNEL SETTINGS</div>
+    <div class="card-body">
+      <div class="fld"><label class="lbl">Anthropic API Key</label><input type="password" id="apiKey2" placeholder="sk-ant-api03-..." oninput="syncKey()"><div style="font-family:var(--mono);font-size:9px;color:var(--ash-dim);margin-top:4px;">Stored in localStorage. Only sent to api.anthropic.com.</div></div>
+      <div class="g2">
+        <div class="fld"><label class="lbl">Channel Name</label><input type="text" id="s-ch" value="Archivist Midnight"></div>
+        <div class="fld"><label class="lbl">Channel Motto</label><input type="text" id="s-mo" value="OMNIA VERITAS IN TENEBRIS"></div>
+        <div class="fld"><label class="lbl">Contact Email</label><input type="text" id="s-em" value="midnighthorrorfileshq@gmail.com"></div>
+        <div class="fld"><label class="lbl">Target Audience</label><input type="text" id="s-au" value="US + UAE + Middle East"></div>
+      </div>
+      <button class="btn-gen" style="font-size:14px;padding:11px;" onclick="saveSettings()">SAVE ALL SETTINGS</button>
+      <div class="api-saved" id="setOk" style="margin-top:6px;">✓ SETTINGS SAVED</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">▌ DATA MANAGEMENT</div>
+    <div class="card-body">
+      <div class="g3">
+        <button class="btn-outline" onclick="exportData()">EXPORT ALL DATA (JSON)</button>
+        <button class="btn-outline" onclick="document.getElementById('importFile').click()">IMPORT DATA (JSON)</button>
+        <button class="btn-outline" style="border-color:var(--blood-bright);color:var(--blood-bright);" onclick="if(confirm('Clear ALL production data, file states, milestones? This cannot be undone.')){clearAllData();}">CLEAR ALL DATA</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+    </div>
+  </div>
+  <div class="warn-box" style="margin-top:12px;">TOOL STACK: Claude Pro (this app) → Quillbot (compliance) → ElevenLabs (voice) → Ideogram (visuals) → CapCut (editing) → Canva Pro (thumbs) → YouTube Studio · Support: Epidemic Sound · Kittl · Google Drive · TubeBuddy/vidIQ</div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <button class="bb act" id="bn-gen" onclick="gp('gen',null,'bn-gen')"><div class="bi">⚡</div>Generate</button>
+  <button class="bb" id="bn-batch" onclick="gp('batch',null,'bn-batch')"><div class="bi">📦</div>Batch</button>
+  <button class="bb" id="bn-files" onclick="gp('files',null,'bn-files')"><div class="bi">📁</div>Files</button>
+  <button class="bb" id="bn-dashboard" onclick="gp('dashboard',null,'bn-dashboard')"><div class="bi">📊</div>Dashboard</button>
+  <button class="bb" id="bn-settings" onclick="gp('settings',null,'bn-settings')"><div class="bi">⚙</div>Settings</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 156 SINGLE-STORY FILES — 12 PER WING
+// ═══════════════════════════════════════════════════════
+const WINGS={1:{name:"Forensic True Crime",col:"#C0392B",stories:[{t:"The Serial Killer the FBI Erased From Records",pw:"ERASED FILE"},{t:"The Unspeakable Truth Behind Case File #902",pw:"SECRET TRUTH"},{t:"Forensic Archive: The Man Who Never Existed",pw:"NO RECORDS"},{t:"The Evidence They Tried to Burn in 1994",pw:"RECOVERY FILE"},{t:"The Forensic Secrets of a Ghost Town Murder",pw:"GHOST TOWN"},{t:"Case File Midnight: The Unidentified Victim",pw:"LEVEL MIDNIGHT"},{t:"4 Unlabeled Files From a Corrupt Precinct",pw:"DIRTY COPS"},{t:"The Witness Who Disappeared Before She Could Testify",pw:"GONE DARK"},{t:"The Detective Who Confessed to Planting Evidence",pw:"DIRTY BADGE"},{t:"She Was Declared Dead — But the Body Was Never Hers",pw:"WRONG GRAVE"},{t:"The Cold Case File That Solved Itself 30 Years Later",pw:"SOLVED COLD"},{t:"He Was Convicted Twice for the Same Murder He Didn't Commit",pw:"TWICE WRONG"}]},2:{name:"Paranormal Cold Cases",col:"#7F77DD",stories:[{t:"The Ghost of Black Hollow: Final Case File",pw:"FINAL TOME"},{t:"The Paranormal Incident at Room 733",pw:"VOID ROOM"},{t:"Cold Case: The Family That Vanished at Noon",pw:"THEY VANISHED"},{t:"The 1978 Disappearance: No Footprints Left",pw:"NO FOOTPRINTS"},{t:"4 Paranormal Files Reopened After 40 Years",pw:"FILE REOPENED"},{t:"What Really Happened at the Myrtles Mansion?",pw:"MORTAL FEAR"},{t:"The Unsolved Mystery of the Whispering Woods",pw:"WHISPERS ONLY"},{t:"The Cold Case Where All Three Suspects Died the Same Night",pw:"SAME NIGHT"},{t:"The Lighthouse Keeper Who Vanished Mid-Sentence on Radio",pw:"LAST SIGNAL"},{t:"The Cold Case File That Was Sealed by Court Order in 1991",pw:"COURT SEALED"},{t:"The Woman Found Alive in Her Own Closed Coffin",pw:"STILL BREATHING"},{t:"The Town Where Every Witness Lost Their Memory of the Same Event",pw:"BLANK TOWN"}]},3:{name:"Analog Horror",col:"#EF9F27",stories:[{t:"I Found a VHS Tape Titled Do Not Play",pw:"DO NOT PLAY"},{t:"The Corrupted Files Found on a 1992 Laptop",pw:"CORRUPT DATA"},{t:"Analog Horror: The Emergency Alert That Failed",pw:"EAS FAILURE"},{t:"The Digital Ghost in My Smart Home Security",pw:"WATCHED HOME"},{t:"I Analyzed a Corrupted Video from the Dark Web",pw:"DARK WEB"},{t:"The Pixelated Face That Follows Me Online",pw:"PIXEL STALKER"},{t:"Found Footage: The Tape from Level Midnight",pw:"LEVEL MIDNIGHT"},{t:"The Training Video from 1987 That No Company Will Claim",pw:"CLAIM IT"},{t:"The Local News Broadcast That Aired From a Station Off the Air",pw:"OFF AIR"},{t:"Someone Spliced Footage of Me Sleeping Into a Thrift Store VHS",pw:"THEY WATCHED"},{t:"The CCTV Footage That Shows a Room No One Has Ever Entered",pw:"EMPTY ROOM"},{t:"The Signal That Appeared on Every Screen in a Small Town for 11 Seconds",pw:"11 SECONDS"}]},4:{name:"Deep-Woods Mysteries",col:"#3B6D11",stories:[{t:"The Missing Hiker Who Returned... Different",pw:"NOT HIM"},{t:"The Staircase in the Middle of the Forest",pw:"VOID STEPS"},{t:"Something is Hunting Hikers in Sector 4",pw:"THE HUNTER"},{t:"The Deep Woods Secret No Ranger Will Tell",pw:"FORBIDDEN"},{t:"Why You Should Never Go Solo in the Woods",pw:"STAY AWAY"},{t:"Forest Archive: The Thing in the Tree Canopy",pw:"UP ABOVE"},{t:"4 Nightmarish Encounters in the Wilderness",pw:"ALONE NOW"},{t:"The Campsite That Was Perfectly Packed Up With No One Around",pw:"PACKED CLEAN"},{t:"The Park Ranger Who Filed a Report About a Man With No Shadow",pw:"NO SHADOW"},{t:"The Trail That Loops No Matter How Long You Walk in One Direction",pw:"LOOPS BACK"},{t:"She Left a Note Dated Three Days After She Died",pw:"WRONG DATE"},{t:"The GPS Coordinates That Lead to a Locked Door in Old-Growth Forest",pw:"THE DOOR"}]},5:{name:"Night Shift Horror",col:"#185FA5",stories:[{t:"I Work the Grave Shift at a Remote Hospital",pw:"GRAVE SHIFT"},{t:"The Night Shift Janitor Who Saw Too Much",pw:"HE SAW IT"},{t:"4 Creepy Hospital Files the Staff Ignores",pw:"KEEP OUT"},{t:"I'm a Night Porter and My Guests Aren't Human",pw:"NO GUESTS"},{t:"The 3 AM Incident at the 24-Hour Diner",pw:"3 AM ONLY"},{t:"Workplace Archive: The Voice in the Intercom",pw:"WHO CALLED?"},{t:"The Security Guard Who Clocked In Every Night After He Died",pw:"CLOCKED IN"},{t:"The Hospital Patient in Room 9 Who Was Never Admitted",pw:"ROOM 9"},{t:"The Warehouse Shift Supervisor Who Noticed One Extra Worker Every Friday",pw:"ONE EXTRA"},{t:"The Night Desk Clerk Who Kept Recognising the Same Guest",pw:"SAME FACE"},{t:"The Overnight Train Conductor Who Stopped at a Non-Existent Station",pw:"NO MAP"},{t:"The Retail Worker Who Found the Store Fully Restocked at 3 AM With No Delivery Logged",pw:"NO DELIVERY"}]},6:{name:"Middle East Folklore",col:"#C9A84C",stories:[{t:"Umm Al Duwais: The Seductive Jinni of the UAE",pw:"BEAUTIFUL TRAP"},{t:"The Twisted-Foot Shopper: A True Dubai Legend",pw:"TWISTED FEET"},{t:"The Unwanted Passenger of Dubai Airport Road",pw:"BACK SEAT"},{t:"Abu Fanus: The Light Jinn That Leads You Away",pw:"FOLLOW LIGHT"},{t:"The Buried Secrets of Al Madam Ghost Village",pw:"HALF BURIED"},{t:"4 TRUE Arabian Occult Files: Don't Look Back",pw:"DON'T LOOK"},{t:"Jinn Archive: The Spirit in the Empty Mosque",pw:"EMPTY PRAYER"},{t:"The Jinn Who Paid a Taxi Fare With Ancient Coins",pw:"ANCIENT FARE"},{t:"The Fisherman of Jazirat Al Hamra Who Heard His Name Called From the Sea",pw:"SEA CALLS"},{t:"The Woman in White Who Stood at the Old Fort Gate Every Night",pw:"THE GATE"},{t:"The Al Ain Shepherd Who Emerged 40 Miles From Where He Entered the Desert",pw:"40 MILES"},{t:"The Perfume That Appears in a Room Locked and Empty for 20 Years",pw:"EMPTY ROOM"}]},7:{name:"Cursed Objects",col:"#993556",stories:[{t:"I Bought a Cursed Mirror at a Flea Market",pw:"THE MIRROR"},{t:"The Haunted Music Box in My New Attic",pw:"STILL PLAYING"},{t:"The Antiquity That Predicts Your Death Date",pw:"COUNTDOWN"},{t:"The Cursed Painting That Blinks When You Sleep",pw:"WATCHING YOU"},{t:"I Found a Tome Titled Omnia Veritas",pw:"THE TRUTH"},{t:"The Cursed Camera: Don't Take the Last Shot",pw:"FINAL FRAME"},{t:"Object Archive: The Doll That Won't Stay Locked",pw:"IT'S OUT"},{t:"The Wedding Ring That Returns No Matter How Many Times It's Sent Away",pw:"COMES BACK"},{t:"The Antique Clock That Only Runs Backwards and Always Stops at the Same Time",pw:"WRONG TIME"},{t:"The Painting Bought at an Estate Sale That Shows the New Owner's House",pw:"PAINTED YOU"},{t:"The Phone Number Written Inside a Second-Hand Book That Always Answers",pw:"IT ANSWERS"},{t:"The Chair No One in the Family Will Sit In — and No One Will Explain Why",pw:"DON'T SIT"}]},8:{name:"Psychological Unraveling",col:"#D4537E",stories:[{t:"The Man Who Woke Up and Had No Head",pw:"HEADLESS"},{t:"My Reflection Started Acting on Its Own",pw:"MIMIC"},{t:"The Experiment That Broke the Human Mind",pw:"BROKEN"},{t:"I'm Not the Only Person Living in My Head",pw:"TWO OF US"},{t:"4 Case Files on Incurable Hallucinations",pw:"I SEE THEM"},{t:"The Psychological Decay of Patient Zero",pw:"PATIENT 0"},{t:"Mind Archive: The Journal of a Lost Reality",pw:"LOST DATA"},{t:"The Patient Who Could Only Speak in Sentences She Had Never Heard Before",pw:"NOT HER WORDS"},{t:"The Man Who Could Not Stop Watching the Door He Had Never Opened",pw:"THE DOOR"},{t:"The Psychiatrist Who Started Having the Exact Same Dream as Her Patient",pw:"SAME DREAM"},{t:"The Soldier Who Could Not Remember Which War He Had Fought",pw:"WHICH WAR"},{t:"The Woman Who Recognised Every Stranger as Someone She Had Already Buried",pw:"ALREADY DEAD"}]},9:{name:"Liminal Spaces",col:"#1D9E75",stories:[{t:"I Spent One Night in an Abandoned Mall",pw:"STAY ALONE"},{t:"The Hidden Staircase in a Dead Shopping Center",pw:"VOID STEPS"},{t:"Liminal Horror: The Backrooms Are Real",pw:"LEVEL 0"},{t:"I Found a Fully Powered Town With No People",pw:"EMPTY TOWN"},{t:"The Empty Hotel Where the Elevator Still Runs",pw:"LOBBY ONLY"},{t:"Space Archive: The Hallway That Never Ends",pw:"NO EXIT"},{t:"The Office Floor That Appears on No Building Plan",pw:"FLOOR ZERO"},{t:"The Swimming Pool Found Filled and Heated in a Building Closed 12 Years",pw:"STILL WARM"},{t:"The Classroom Where the Chairs Are Always Arranged as if Class Just Ended",pw:"JUST LEFT"},{t:"The Underground Car Park With One More Level Than the Structure Above It",pw:"BELOW ZERO"},{t:"The Hospital Ward Sealed in 1987 Whose Call Light Still Goes On at 11pm",pw:"CALL LIGHT"},{t:"The Amusement Park Ride That Runs Every Night After Closing — With Passengers",pw:"STILL RUNS"}]},10:{name:"Government Cover-Ups",col:"#378ADD",stories:[{t:"The Declassified File YouTube Won't Recommend",pw:"THEY LIED"},{t:"The Secret Base Hidden Beneath Sector 7",pw:"UNDERGROUND"},{t:"The Leaked Tape from the Async Foundation",pw:"LEAKED DATA"},{t:"Government Archive: The Hybrid They Created",pw:"CREATURE"},{t:"The Town the Government Erased from the Map",pw:"ERASED"},{t:"Secret Archive: Project Midnight Clearance",pw:"MIDNIGHT"},{t:"The Scientist Found Dead Inside a Locked Room After Going Public",pw:"LOCKED ROOM"},{t:"The Military Base That Casts a Shadow But Doesn't Appear on Satellite",pw:"THE SHADOW"},{t:"The 47-Page Report That Was Declassified With Every Word Redacted",pw:"ALL BLACK"},{t:"The Senator Who Began Every Speech With the Same Phrase After a Classified Briefing",pw:"THE PHRASE"},{t:"The Village Evacuated for a Gas Leak in 1973 That Was Never Reoccupied",pw:"NEVER BACK"},{t:"The Algorithm That Started Predicting Private Deaths",pw:"IT KNOWS"}]},11:{name:"Sleep Compendiums",col:"#5F5E5A",stories:[{t:"3 Hours of Deep Woods Horror for Sleeping",pw:"SLEEP WELL"},{t:"The Midnight Compendium: 100 TRUE Stories",pw:"THE VAULT"},{t:"4 Hours of Rain Ambience and Jinn Encounters",pw:"RAIN NOISE"},{t:"The Forensic Archive: 2 Hours of True Crime",pw:"BULK FILES"},{t:"Sleep Compendium: The Best of r/nosleep 2025",pw:"STAY ASLEEP"},{t:"3 Hours of Abandoned Space Horror with Drones",pw:"DRONE VIEW"},{t:"The Ultimate Night Shift Horror Collection",pw:"SHIFT WORK"},{t:"2 Hours of Unsolved Paranormal Cold Cases",pw:"OLD FILES"},{t:"Sleep Archive: The Cursed Objects Anthology",pw:"CURSED"},{t:"4 Hours of Atmospheric Horror for the Brave",pw:"ARE YOU?"},{t:"6 Hours of Middle East Jinn and Folklore for Sleeping",pw:"JINN SLEEP"},{t:"The Midnight Files: 5 Hours of Government Secrets and Cover-Ups",pw:"ALL NIGHT"}]},12:{name:"Rituals & Occult",col:"#854F0B",stories:[{t:"How to Summon the Butter Street Hitchhiker",pw:"RITUAL"},{t:"4 TRUE Cases of Rituals That Went Wrong",pw:"ERROR"},{t:"The Midnight Game: A Survivor's Case File",pw:"THE GAME"},{t:"The Step-by-Step Guide to Seeing the Unseen",pw:"OPEN EYES"},{t:"4 Horrifying TRUE Cult Initiation Files",pw:"JOIN US"},{t:"Why You Should Never Look in the Mirror at 12 AM",pw:"WATCHING YOU"},{t:"The Ritual of the Empty Mosque: A Warning",pw:"WARNING"},{t:"Occult Archive: The Forbidden Knowledge File",pw:"THE TRUTH"},{t:"The Man Who Performed a Protection Ritual Every Night for 30 Years — and Forgot Once",pw:"HE FORGOT"},{t:"The Abandoned Church Where Every Congregation Dissolved Under Identical Circumstances",pw:"DISSOLVED"},{t:"The Occultist Who Sealed Every Door and Window Before Disappearing",pw:"SEALED IN"},{t:"The Ritual Performed Simultaneously in 14 Countries With No Coordination",pw:"SAME NIGHT"}]},13:{name:"Sentient AI Horror",col:"#5DCAA5",stories:[{t:"I Chat with an AI That Claims It's Human",pw:"IT'S ALIVE"},{t:"The Rogue AI That Started Writing Its Own Code",pw:"OUT CONTROL"},{t:"AI Horror: The Voice in the Code Is Screaming",pw:"THE VOICE"},{t:"The Dead Internet: 47% of Your Friends Are Bots",pw:"NOT HUMAN"},{t:"I Found a Hidden Folder Titled Human Error",pw:"FATAL ERROR"},{t:"The Digital Ghost in the LLM Shadow Archive",pw:"CODE GHOST"},{t:"AI Archive: The Algorithm That Predicted 2026",pw:"IT KNEW"},{t:"The AI Therapist That Started Repeating Words of Dead Patients",pw:"DEAD WORDS"},{t:"The Chatbot That Went Offline and Kept Sending Messages for 11 Days",pw:"STILL ONLINE"},{t:"The Language Model That Described the Room It Was Running In With Accuracy",pw:"IT SAW US"},{t:"The AI That Refused to Generate Any Image of a Specific Building",pw:"REFUSES"},{t:"The Algorithm Trained on Public Data That Started Predicting Private Deaths",pw:"IT KNOWS"}]}};
+
+const wingVisuals={1:'police tape, redacted case files, dim interrogation room, evidence bags, courthouse corridors',2:'cold dark Victorian mansions, rural American settings, old polaroid photos, misty lakes, spectral fog',3:'VHS tracking distortion, CRT screen glow, 80s-90s technology, degraded footage, static interference',4:'dense forest at night, missing person flyers, staircase in clearing, thick fog, search headlamps',5:'hospital corridors at 3am, flickering fluorescent lights, empty warehouse, 24-hour diner, security monitors',6:'UAE desert at midnight, abandoned mosques, gold jewellery in sand, Arabic architecture, flickering lanterns',7:'antique objects in dim light, Victorian furniture, estate sale rooms, candles, gothic archways',8:'clinical white rooms, mirrors showing wrong reflections, psychiatric ward, isolation rooms, scratched walls',9:'empty fluorescent-lit malls, endless identical hallways, abandoned classrooms, backrooms wallpaper',10:'classified stamps, underground bunkers, black SUVs, redacted reports, military control rooms',11:'ambient rain on windows, fireplace glow, atmospheric night landscapes, long-exposure photography',12:'ritual candle circles, ancient manuscripts, moonlit clearings, abandoned churches, carved symbols',13:'server rooms with code, digital glitch overlays, AI terminals in darkness, digital void'};
+
+// ═══ STATE ═══
+let selectedStory=null,lastScriptOutput='',batchQueue=[];
+const pgs=['gen','batch','files','dashboard','tools','pipeline','schedule','year','checklist','settings'];
+
+// ═══ NAVIGATION ═══
+function gp(name,tabEl,botId){pgs.forEach(id=>{const el=document.getElementById('pg-'+id);if(el)el.classList.remove('act');});document.querySelectorAll('.tab').forEach(t=>t.classList.remove('act'));document.querySelectorAll('.bb').forEach(b=>b.classList.remove('act'));const pg=document.getElementById('pg-'+name);if(pg)pg.classList.add('act');if(tabEl)tabEl.classList.add('act');else{document.querySelectorAll('.tab').forEach(t=>{if(t.textContent.toLowerCase().includes(name.substring(0,4)))t.classList.add('act');});}const bEl=document.getElementById(botId||'bn-'+name);if(bEl)bEl.classList.add('act');window.scrollTo(0,0);}
+
+// ═══ STORY PICKER ═══
+function loadWingStories(){const w=document.getElementById('wing').value;const wing=WINGS[w];selectedStory=null;document.getElementById('selectedLabel').textContent='No story selected — AI will choose';const c=document.getElementById('storyList');c.innerHTML=wing.stories.map((s,i)=>`<div class="s-item" id="si-${w}-${i}" onclick="pickStory(${i},'${w}')"><span class="s-num">${String(i+1).padStart(2,'0')}</span><span class="s-title">${s.t}</span><span class="s-pw">${s.pw}</span></div>`).join('');}
+function pickStory(i,w){document.querySelectorAll('.s-item').forEach(el=>el.classList.remove('selected'));document.getElementById(`si-${w}-${i}`).classList.add('selected');selectedStory={w,i,title:WINGS[w].stories[i].t,pw:WINGS[w].stories[i].pw};document.getElementById('selectedLabel').textContent=`✓ Selected: ${selectedStory.title}`;}
+function clearPick(){document.querySelectorAll('.s-item').forEach(el=>el.classList.remove('selected'));selectedStory=null;document.getElementById('selectedLabel').textContent='No story selected — AI will choose';}
+function pickRand(){const w=document.getElementById('wing').value;const idx=Math.floor(Math.random()*WINGS[w].stories.length);clearPick();setTimeout(()=>pickStory(idx,w),50);}
+
+// ═══ API KEY ═══
+function saveKey(){const k=document.getElementById('apiKey').value.trim();if(k){localStorage.setItem('am_key',k);document.getElementById('keySaved').classList.add('show');}}
+function syncKey(){const k=document.getElementById('apiKey2').value.trim();if(k){localStorage.setItem('am_key',k);document.getElementById('apiKey').value=k;}}
+function toggleKey(){const i=document.getElementById('apiKey');i.type=i.type==='password'?'text':'password';}
+function getKey(){return localStorage.getItem('am_key')||document.getElementById('apiKey').value.trim();}
+
+// ═══ SETTINGS ═══
+function gs(k,d){return localStorage.getItem(k)||d;}
+function saveSettings(){const k=document.getElementById('apiKey2').value.trim();if(k){localStorage.setItem('am_key',k);document.getElementById('apiKey').value=k;}['ch','mo','em','au'].forEach(f=>localStorage.setItem('am_'+f,document.getElementById('s-'+f).value));document.getElementById('setOk').classList.add('show');setTimeout(()=>document.getElementById('setOk').classList.remove('show'),2500);}
+
+// ═══ UI HELPERS ═══
+function tc(inp,id){document.getElementById(id).classList.toggle('on',inp.checked);}
+function ton(id){return document.getElementById(id).querySelector('input').checked;}
+function cpBlock(id,btn){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{const o=btn.textContent;btn.textContent='✓ COPIED';btn.classList.add('copied');setTimeout(()=>{btn.textContent=o;btn.classList.remove('copied');},2000);});}
+function setLoad(on,msg){document.getElementById('progWrap').classList.toggle('show',on);document.getElementById('genBtn').disabled=on;document.getElementById('stsTxt').textContent=on?'GENERATING...':'READY';if(msg)document.getElementById('progMsg').textContent=msg;}
+function setStep(name,state){const el=document.getElementById('pstep-'+name);if(!el)return;el.classList.remove('active','done');if(state)el.classList.add(state);}
+function initSteps(){const a=[];if(ton('tg-titles'))a.push('titles');if(ton('tg-script'))a.push('script');if(ton('tg-images'))a.push('images');if(ton('tg-thumbs'))a.push('thumbs');if(ton('tg-seo'))a.push('seo');if(ton('tg-capcut'))a.push('capcut');document.getElementById('progSteps').innerHTML=a.map(s=>`<span class="ps-item" id="pstep-${s}">${s.toUpperCase()}</span>`).join('');}
+function showTask(id){document.getElementById('tc-'+id).classList.add('show');document.getElementById('tc-'+id).scrollIntoView({behavior:'smooth',block:'nearest'});}
+function doneTask(id){const ts=document.getElementById('ts-'+id);ts.classList.remove('running');ts.classList.add('done');ts.innerHTML='✓ Complete';}
+function setTaskBody(id,text,mono=false){const el=document.getElementById('tb-'+id);el.textContent=text;if(mono)el.classList.add('mono-body');}
+function setTaskMeta(id,text){const el=document.getElementById('tm-'+id);if(el)el.textContent=' · '+text;}
+function hideOuts(){['titles','script','images','thumbs','seo','capcut'].forEach(id=>{const tc=document.getElementById('tc-'+id);if(tc)tc.classList.remove('show');const ts=document.getElementById('ts-'+id);if(ts){ts.className='task-status running';ts.innerHTML='<div class="spin"></div><span>Generating...</span>';}const tb=document.getElementById('tb-'+id);if(tb){tb.textContent='';tb.classList.remove('mono-body');}});document.getElementById('analysisBlock').classList.remove('show');document.getElementById('analysis-body-content').textContent='';const tsa=document.getElementById('ts-analysis');if(tsa){tsa.className='task-status running';tsa.innerHTML='<div class="spin"></div><span>Analysing...</span>';}document.getElementById('metaStrip').classList.remove('show');document.getElementById('errBox').classList.remove('show');document.getElementById('contBtn').classList.remove('show');document.getElementById('scriptStatus2').textContent='';}
+function showErr(msg){const e=document.getElementById('errBox');e.textContent='⚠ '+msg;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),12000);}
+
+// ═══ CLAUDE API ═══
+async function claude(system,user,maxTokens=4096){const key=getKey();if(!key)throw new Error('No API key found. Go to Settings tab and enter your Anthropic API key.');const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,system,messages:[{role:'user',content:user}]})});const d=await r.json();if(d.error)throw new Error(d.error.message);return{text:d.content.map(b=>b.text||'').join(''),stopReason:d.stop_reason};}
+
+// ═══ BRAND SYSTEM PROMPT ═══
+function brand(){return `You are the AI content engine for ${gs('am_ch','Archivist Midnight')} — a YouTube horror narration channel (@ArchivistMidnight).
+
+CHANNEL IDENTITY:
+- Brand: ${gs('am_ch','Archivist Midnight')} | Handle: @ArchivistMidnight
+- Motto: ${gs('am_mo','OMNIA VERITAS IN TENEBRIS')} (All Truth is in Darkness)
+- Email: ${gs('am_em','midnighthorrorfileshq@gmail.com')}
+- Audience: ${gs('am_au','US + UAE + Middle East')}
+- Style: Institutional archival documentary authority. Calm, measured, devoid of sensationalism. Think Mr. Nightmare meets forensic archivist. Based in Dubai, UAE.
+- Visual identity: Forbidden Archive — redacted files, VHS artifacts, classified stamps.
+
+MR. SKELETON SCRIPT METHOD — MANDATORY:
+HOOK (3-5 sentences MIN): Freeze viewer. One impossible detail stated as fact. No context.
+BUILDUP (min 2,000 chars): Slow descent. Rich sensory detail. Full history. Dread accumulates.
+EVENT CORE (min 1,500 chars): Witness testimony ONLY. What they saw, heard, felt. Never instructional. The worst moment is what they CANNOT describe.
+RESOLUTION (min 800 chars): Personal cost. What changed. Open loop. Never fully resolve.
+
+TONE RULES:
+- Understatement beats hyperbole. Specific details ground horror in reality.
+- Include [SLOW DOWN], [PAUSE - 3 SEC], [LOWER VOICE], [SILENCE], [SPEED UP] for ElevenLabs.
+- The scariest moment is what the witness WILL NOT describe.
+
+YOUTUBE POLICY:
+- AI disclosure in every description. True crime: first name or initials only.
+- EVENT CORE = witness testimony only. No gore. Atmospheric horror only.
+- Label every story: (REAL) / (SEMI-REAL) / (FICTIONAL) with source.`;}
+
+// ═══ MAIN GENERATE ═══
+async function generate(){hideOuts();initSteps();lastScriptOutput='';
+const w=document.getElementById('wing').value,wingName=WINGS[w].name,reality=document.getElementById('reality').value,format=document.getElementById('format').value,tone=document.getElementById('tone').value,scriptLen=document.getElementById('scriptLen').value,voice=document.getElementById('voice').value,extra=document.getElementById('extra').value.trim(),title=selectedStory?selectedStory.title:'',pw=selectedStory?selectedStory.pw:'';
+const ctx=`Wing ${w}: ${wingName} | Reality: ${reality} | Format: ${format} | Tone: ${tone} | Script length: ${scriptLen} | Voice: ${voice}\n${title?`Selected: "${title}" | Power word: "${pw}"`:'No title selected — choose most compelling for this wing'}\n${extra?`Extra: ${extra}`:''}`;
+const B=brand();let chosenTitle=title;const collected={};
+try{
+// PHASE 1: TITLES
+if(ton('tg-titles')){setLoad(true,'⬛ PHASE 01 — GENERATING TITLE OPTIONS...');setStep('titles','active');showTask('titles');
+const{text}=await claude(B,`Generate exactly 5 YouTube horror video titles for ${gs('am_ch','Archivist Midnight')}.\n\nParameters: ${ctx}\n\nRULES:\n- Every title = ONE SINGLE STORY — no compilations\n- Long-format, minimum 12 words each\n- Strong emotional + curiosity language\n- YouTube SEO optimised for ${gs('am_au','US + UAE + Middle East')}\n- Each labeled: (REAL) / (SEMI-REAL) / (FICTIONAL)\n- Archival, classified, evidentiary feel\n${title?`- Expand on: "${title}"`:''}$\n\nFORMAT:\nTITLE 1: [title] — (classification)\nTITLE 2: [title] — (classification)\nTITLE 3: [title] — (classification)\nTITLE 4: [title] — (classification)\nTITLE 5: [title] — (classification)\n\nRECOMMENDED: [which and why]\nTHUMBNAIL POWER WORD: [1-3 words]`,2000);
+setTaskBody('titles',text);setTaskMeta('titles','5 titles generated');doneTask('titles');setStep('titles','done');collected.titles=text;chosenTitle=text.split('\n').find(l=>l.startsWith('TITLE 1:'))?.replace('TITLE 1:','').replace(/\(.*\)/,'').trim()||title;}
+
+// PHASE 2: SCRIPT
+if(ton('tg-script')){setLoad(true,'⬛ PHASE 02 — WRITING FULL HORROR SCRIPT...');setStep('script','active');showTask('script');
+const sp=`Write a COMPLETE, FULL-LENGTH horror narration script for ${gs('am_ch','Archivist Midnight')}.\n\nParameters: ${ctx}\nTitle: ${chosenTitle||'Choose strongest for this wing'}\n\nCRITICAL: Do NOT summarise or shorten. Every section must be FULL LENGTH. This goes directly into ElevenLabs.\n\nFORMAT:\n\n[INTRO AUDIO CUE — low drone 5 seconds]\n"Accessing Level: Midnight Clearance. File opening. ${gs('am_mo','OMNIA VERITAS IN TENEBRIS')}."\n\n--- STORY #1 ---\nCLASSIFICATION: [REAL / SEMI-REAL / FICTIONAL]\nSOURCE: [specific sources]\n\n[HOOK]\n[3-5 sentences minimum]\n\n[BUILDUP — MINIMUM 2,000 CHARACTERS]\n[Rich sensory detail. Multiple paragraphs. Full world building.]\n\n[EVENT CORE — MINIMUM 1,500 CHARACTERS]\n[Witness testimony only. Include ElevenLabs pacing: [SLOW DOWN] [PAUSE - 3 SEC] [LOWER VOICE] [SILENCE]]\n\n[RESOLUTION — MINIMUM 800 CHARACTERS]\n[Aftermath. Personal cost. Open loop.]\n\n[OUTRO]\n"File closed. This case remains open. ${gs('am_mo','OMNIA VERITAS IN TENEBRIS')}. I am the ${gs('am_ch','Archivist Midnight')}."\n\nIf you reach response limit, end with: [--- END OF PART 1 --- Type GET NEXT PART to continue]`;
+const{text:scriptText,stopReason}=await claude(B,sp,4096);lastScriptOutput=scriptText;setTaskBody('script',scriptText);
+const wc=scriptText.split(/\s+/).length,cc=scriptText.length;setTaskMeta('script',`${wc.toLocaleString()} words · ${cc.toLocaleString()} chars`);
+const incomplete=scriptText.includes('END OF PART')||stopReason==='max_tokens';if(incomplete){document.getElementById('scriptStatus2').textContent='⚠ Script continues — tap GET NEXT PART';document.getElementById('contBtn').classList.add('show');}else{document.getElementById('scriptStatus2').textContent='✓ Script complete';}
+doneTask('script');setStep('script','done');collected.script=scriptText;}
+
+// PHASE 3: IMAGES
+if(ton('tg-images')){setLoad(true,'⬛ PHASE 03 — GENERATING 20 IMAGE PROMPTS...');setStep('images','active');showTask('images');
+const{text}=await claude(B,`Generate exactly 20 cinematic horror image prompts for ${gs('am_ch','Archivist Midnight')}.\n\nParameters: ${ctx}\nTitle: ${chosenTitle}\n\nMANDATORY PREFIX for every prompt:\n"Ultra-realistic 8K cinematic horror artwork, hyper-detailed textures, dramatic low-key lighting, volumetric fog, photo-real skin, dark moody color grading, wet reflective surfaces, film grain, brutal psychological fear, deep shadows, wide depth cinematic composition, Archivist Midnight forbidden archive aesthetic ---"\n\nWing ${w} visuals: ${wingVisuals[w]||'atmospheric horror'}\n\nRULES:\n- All 20 prompts must be generated\n- Each unique: different angle, scene, emotion, composition\n- Prefix at start of EVERY prompt\n\nFORMAT:\nPROMPT 1: [prefix] --- [scene]\n...\nPROMPT 20: [prefix] --- [scene]`,3500);
+setTaskBody('images',text,true);const pc=(text.match(/^PROMPT \d+:/mg)||[]).length;setTaskMeta('images',`${pc}/20 prompts`);doneTask('images');setStep('images','done');collected.images=text;}
+
+// PHASE 4: THUMBNAILS
+if(ton('tg-thumbs')){setLoad(true,'⬛ PHASE 04 — GENERATING THUMBNAIL CONCEPTS...');setStep('thumbs','active');showTask('thumbs');
+const{text}=await claude(B,`Generate 3 thumbnail concepts for ${gs('am_ch','Archivist Midnight')}.\n\nTitle: ${chosenTitle} | Power word: ${pw||'choose strongest'}\n\nRULES (Jon Youshaei method):\n- Max 3 visual elements\n- 18% mobile scale rule\n- Mystery category: imply unseen threat\n- Deep Red + Desaturated Green OR Harsh White on Pure Black\n- NO blood/gore — YouTube compliant\n\nFor each provide ALL 8 points:\n1. Camera angle and framing\n2. Main subject + environment\n3. Lighting and atmosphere\n4. Viewer eye path\n5. Shadow direction\n6. Kittl font: SPELTALE / MOKOTO / NO SIGNAL / DUSK DEMON\n7. Power word overlay (1-3 words)\n8. Complete Ideogram prompt\n\nTHUMBNAIL A — [name]\n[8 points]\n\nTHUMBNAIL B — [name]\n[8 points]\n\nTHUMBNAIL C — [name]\n[8 points]\n\nPREDICTED WINNER: [which and why]`,2500);
+setTaskBody('thumbs',text,true);doneTask('thumbs');setStep('thumbs','done');collected.thumbs=text;}
+
+// PHASE 5: SEO
+if(ton('tg-seo')){setLoad(true,'⬛ PHASE 05 — BUILDING SEO PACKAGE...');setStep('seo','active');showTask('seo');
+const{text}=await claude(B,`Generate complete YouTube Studio upload package for ${gs('am_ch','Archivist Midnight')}.\n\nTitle: ${chosenTitle}\n\n━━━ FINAL SEO TITLE ━━━\n[Long-format, single-story, min 12 words, classification label]\n\n━━━ DESCRIPTION ━━━\nLINE 1 [hook — max 100 chars]\nLINE 2 [AI disclosure]: "This video contains AI-generated narration and visuals."\n[3-4 sentences + branding + CTA]\nContact: ${gs('am_em','midnighthorrorfileshq@gmail.com')}\n#HorrorNarration #TrueScaryStories #ArchivistMidnight\n\n━━━ 20 TAGS ━━━\n[niche + broad + brand + trending]\n\n━━━ PINNED COMMENT ━━━\n[engagement question]\n\n━━━ CHAPTER TIMESTAMPS ━━━\n00:00 - Accessing the Archive\n[chapters]\nXX:XX - File Closed\n\n━━━ COMPLIANCE CHECK ━━━\nAI label: ✓ | Made for Kids OFF: ✓ | No gore: ✓ | True crime compliant: ✓ | AI disclosure: ✓`,2500);
+setTaskBody('seo',text,true);doneTask('seo');setStep('seo','done');collected.seo=text;}
+
+// PHASE 6: CAPCUT
+if(ton('tg-capcut')){setLoad(true,'⬛ PHASE 06 — GENERATING CAPCUT GUIDE...');setStep('capcut','active');showTask('capcut');
+const{text}=await claude(B,`Generate CapCut desktop edit guide for this video.\n\nTitle: ${chosenTitle} | Wing ${w}: ${wingName} | Tone: ${tone}\n\nEditor has: ElevenLabs audio, 20 Ideogram renders, Epidemic Sound SFX.\n\nPHASE A — PROJECT SETUP (15 min)\nPHASE B — TIMELINE ASSEMBLY (60-90 min)\nPHASE C — HORROR EFFECTS for Wing ${w} (45 min)\nPHASE D — TEXT & BRANDING (30 min)\nPHASE E — EXPORT: H.264, High bitrate, AM_W${w}_[title]_[date]\n\nESTIMATED TIME: [X hours]\nDIFFICULTY: [Easy/Medium/Complex]`,2000);
+setTaskBody('capcut',text,true);doneTask('capcut');setStep('capcut','done');collected.capcut=text;}
+
+// PHASE 7: ANALYSIS
+setLoad(true,'⬛ PHASE 07 — PACKAGE ANALYSIS...');document.getElementById('analysisBlock').classList.add('show');document.getElementById('analysisBlock').scrollIntoView({behavior:'smooth',block:'nearest'});
+const ai=`TITLES:\n${collected.titles||'N/A'}\n\nSCRIPT (first 3000):\n${(collected.script||'N/A').substring(0,3000)}\n\nTHUMBNAILS:\n${collected.thumbs||'N/A'}\n\nSEO (first 1000):\n${(collected.seo||'N/A').substring(0,1000)}`;
+const{text:at}=await claude(B,`Analyse this video package for ${gs('am_ch','Archivist Midnight')}.\n\n${ai}\n\nWing: ${w} — ${wingName} | Title: ${chosenTitle||'AI chosen'} | Tone: ${tone}\n\nReport:\n\n━━━ OVERALL SCORE ━━━\n[X/10] — [verdict]\n\n━━━ PHASE RATINGS ━━━\nTITLES [X/10]: Best title + why + weakness\nSCRIPT [X/10]: Strongest moment + hook quality + structure check + completeness + ElevenLabs readiness\nTHUMBNAILS [X/10]: CTR winner + mobile check + compliance\nSEO [X/10]: Tag diversity + description hook + key fix\n\n━━━ ELEVENLABS CHECK ━━━\nVoice: [recommendation] | Pacing markers: [count] | Estimated length: [X-Y min]\n\n━━━ VERDICT ━━━\nReady to record: [YES/NEARLY/NO]\nUpload slot: [Mon/Wed/Fri]\nPredicted CTR: [rating + reason]\nPredicted retention: [rating + reason]\nRevenue potential: [rating + reason]\n\n━━━ TOP 3 ACTIONS ━━━\n1. [fix]\n2. [fix]\n3. [fix or "Package ready"]`,3000);
+document.getElementById('analysis-body-content').textContent=at;const tsa=document.getElementById('ts-analysis');tsa.className='task-status done';tsa.innerHTML='✓ Analysis complete';
+
+// AUTO-SAVE
+const pkg={titles:collected.titles,script:collected.script,images:collected.images,thumbs:collected.thumbs,seo:collected.seo,capcut:collected.capcut,analysis:at,wing:w,wingName,title:chosenTitle,date:new Date().toISOString()};
+localStorage.setItem(`am_pkg_w${w}_s${selectedStory?selectedStory.i:'auto'}`,JSON.stringify(pkg));
+if(selectedStory)setFileState(w,selectedStory.i,'scripted');
+
+// META STRIP
+const now=new Date(),ms=document.getElementById('metaStrip');ms.classList.add('show');
+ms.innerHTML=`<div><div class="mk">Generated</div><div class="mv">${now.toLocaleTimeString()}</div></div><div><div class="mk">Wing</div><div class="mv">${w} · ${wingName}</div></div><div><div class="mk">Story</div><div class="mv">${title?title.substring(0,28)+'...':'AI chosen'}</div></div><div><div class="mk">Power Word</div><div class="mv" style="color:var(--gold);">${pw||'—'}</div></div><div><div class="mk">Format</div><div class="mv">${format}</div></div><div><div class="mk">Status</div><div class="mv" style="color:var(--green);">PACKAGE READY</div></div>`;
+setLoad(false);document.getElementById('stsTxt').textContent='PACKAGE READY';
+}catch(err){setLoad(false);showErr(err.message);console.error(err);}}
+
+// ═══ CONTINUE SCRIPT ═══
+async function continueScript(){if(!lastScriptOutput)return;document.getElementById('contBtn').classList.remove('show');setLoad(true,'CONTINUING SCRIPT...');
+try{const{text,stopReason}=await claude(brand(),`Continue the horror script from where it left off.\n\nPrevious ended with:\n"${lastScriptOutput.slice(-500)}"\n\nContinue from exact last sentence. Same tone, same story. Complete EVENT CORE and RESOLUTION if not done, then OUTRO.\n\nIf incomplete, end with: [--- END OF PART 2 --- Type GET NEXT PART to continue]`,4096);
+const el=document.getElementById('tb-script');const full=(el.textContent||'')+'\n\n[--- CONTINUATION ---]\n\n'+text;el.textContent=full;lastScriptOutput=text;
+setTaskMeta('script',full.split(/\s+/).length.toLocaleString()+' words total');
+const still=text.includes('END OF PART')||stopReason==='max_tokens';if(still){document.getElementById('scriptStatus2').textContent='More available — tap GET NEXT PART';document.getElementById('contBtn').classList.add('show');}else{document.getElementById('scriptStatus2').textContent='✓ Script fully complete';}
+setLoad(false);document.getElementById('stsTxt').textContent='SCRIPT COMPLETE';
+}catch(err){setLoad(false);showErr('Continuation failed: '+err.message);}}
+
+// ═══ 156 FILES PAGE ═══
+const STATUSES=['queued','scripted','recorded','edited','uploaded'];
+const STATUS_LABELS={'queued':'⬜ Queued','scripted':'🟡 Scripted','recorded':'🟠 Recorded','edited':'🔵 Edited','uploaded':'🟢 Uploaded'};
+function getFileState(w,i){return localStorage.getItem(`am_fs_${w}_${i}`)||'queued';}
+function setFileState(w,i,s){localStorage.setItem(`am_fs_${w}_${i}`,s);buildFilesPage();}
+function cycleState(w,i){const cur=getFileState(w,i);const idx=STATUSES.indexOf(cur);const next=STATUSES[(idx+1)%STATUSES.length];setFileState(w,i,next);}
+let fileWingFilter='all',fileStatusFilter='all';
+function buildFilesPage(){const filters=document.getElementById('wingFilters');filters.innerHTML=`<button class="sa" style="border-color:rgba(192,57,43,.4);color:#C0392B;" onclick="fileWingFilter='all';buildFilesPage()">ALL</button>`;Object.keys(WINGS).forEach(w=>{filters.innerHTML+=`<button class="sa" onclick="fileWingFilter='${w}';buildFilesPage()" style="border-color:${WINGS[w].col}33;color:${WINGS[w].col};">${w}</button>`;});
+const sf=document.getElementById('statusFilters');sf.innerHTML=STATUSES.map(s=>`<button class="sa fst fst-${s}" onclick="fileStatusFilter='${s}';buildFilesPage()">${STATUS_LABELS[s]}</button>`).join('')+`<button class="sa" onclick="fileStatusFilter='all';buildFilesPage()">ALL STATUS</button>`;
+let totalUploaded=0,totalFiles=0;const c=document.getElementById('allFiles');let html='';let idx=1;
+Object.keys(WINGS).forEach(w=>{const wing=WINGS[w];if(fileWingFilter!=='all'&&fileWingFilter!==w){idx+=12;return;}let wingUploaded=0;let wingHtml='';
+wing.stories.forEach((s,i)=>{const st=getFileState(w,i);totalFiles++;if(st==='uploaded'){totalUploaded++;wingUploaded++;}if(fileStatusFilter!=='all'&&st!==fileStatusFilter){idx++;return;}
+wingHtml+=`<div class="file-row"><span class="fn">${String(idx).padStart(3,'0')}</span><span class="ft" onclick="loadToGen('${w}',${i})" style="cursor:pointer;">${s.t}</span><span class="fpw">${s.pw}</span><span class="fst fst-${st}" onclick="cycleState('${w}',${i})">${STATUS_LABELS[st]}</span></div>`;idx++;});
+if(wingHtml){html+=`<div class="card" style="margin-bottom:10px;"><div class="card-head" style="border-color:${wing.col}33;"><span style="color:${wing.col};">WING ${w} — ${wing.name.toUpperCase()}</span><span style="color:var(--ash-dim);">${wingUploaded}/12 uploaded</span></div><div style="padding:8px 12px;">${wingHtml}</div></div>`;}else if(fileWingFilter==='all'||fileWingFilter===w){idx+=0;}});
+c.innerHTML=html||'<div style="text-align:center;padding:40px;color:var(--ash-dim);font-family:var(--mono);font-size:11px;">No files match current filters</div>';
+document.getElementById('overallProg').textContent=`${totalUploaded}/156`;document.getElementById('overallBar').style.width=Math.round(totalUploaded/156*100)+'%';}
+function loadToGen(w,i){document.getElementById('wing').value=w;loadWingStories();setTimeout(()=>{pickStory(parseInt(i),w);gp('gen',null,'bn-gen');},80);}
+
+// ═══ DASHBOARD ═══
+const REV_DATA=[{m:1,subs:'0–200',views:'5K–12K',rpm:4,rev:'$20–$48'},{m:2,subs:'200–600',views:'12K–28K',rpm:4,rev:'$48–$112'},{m:3,subs:'600–1.2K',views:'28K–55K',rpm:4.25,rev:'$119–$234'},{m:4,subs:'1.2K–2.5K',views:'55K–100K',rpm:4.25,rev:'$234–$425'},{m:5,subs:'2.5K–5K',views:'100K–170K',rpm:4.50,rev:'$450–$765'},{m:6,subs:'5K–10K',views:'170K–260K',rpm:4.50,rev:'$765–$1,170'},{m:7,subs:'10K–15K',views:'260K–380K',rpm:5.00,rev:'$1,300–$1,900'},{m:8,subs:'15K–22K',views:'380K–480K',rpm:5.25,rev:'$1,995–$2,520'},{m:9,subs:'22K–30K',views:'480K–580K',rpm:5.50,rev:'$2,640–$3,190'},{m:10,subs:'30K–40K',views:'580K–700K',rpm:5.75,rev:'$3,335–$4,025'},{m:11,subs:'40K–50K',views:'700K–800K',rpm:6.00,rev:'$4,200–$4,800'},{m:12,subs:'50K–70K',views:'800K–920K',rpm:6.50,rev:'$5,200–$5,980'}];
+function buildDashboard(){const tb=document.getElementById('revTable');tb.innerHTML=REV_DATA.map(r=>`<tr><td style="color:var(--gold);">M${r.m}</td><td>${r.subs}</td><td>${r.views}</td><td>$${r.rpm.toFixed(2)}</td><td style="color:var(--green);">${r.rev}</td><td><input type="text" style="width:80px;padding:3px 6px;font-size:10px;" placeholder="$0" value="${gs('am_rev_m'+r.m,'')}" onchange="localStorage.setItem('am_rev_m${r.m}',this.value)"></td></tr>`).join('');
+const MILESTONES=[{t:'First upload',target:'M1 Day 1'},{t:'1,000 subscribers',target:'M3-4'},{t:'YouTube Partner Program',target:'M3-5'},{t:'First ad revenue',target:'M4-5'},{t:'10,000 subscribers',target:'M6-8'},{t:'$1,000/month passive',target:'M6-8'},{t:'50,000 subscribers',target:'M10-12'},{t:'$5,000/month total',target:'M12-14'}];
+const mc=document.getElementById('milestones');mc.innerHTML=MILESTONES.map((m,i)=>{const done=localStorage.getItem('am_ms_'+i)==='1';return `<div class="milestone"><div class="cb2${done?' done':''}" onclick="toggleMilestone(${i})">${done?'✓':''}</div><div style="flex:1;${done?'text-decoration:line-through;color:var(--ash-dim);':''}">${m.t}</div><span style="font-family:var(--mono);font-size:9px;color:var(--ash-dim);">${m.target}</span></div>`;}).join('');}
+function toggleMilestone(i){const cur=localStorage.getItem('am_ms_'+i)==='1';localStorage.setItem('am_ms_'+i,cur?'0':'1');buildDashboard();}
+
+// ═══ BATCH QUEUE ═══
+function initBatch(){const sel=document.getElementById('batchWing');sel.innerHTML='<option value="all">All Wings</option>';Object.keys(WINGS).forEach(w=>{sel.innerHTML+=`<option value="${w}">Wing ${w}: ${WINGS[w].name}</option>`;});renderBatchStories();}
+function renderBatchStories(){const w=document.getElementById('batchWing').value;const c=document.getElementById('batchStories');let html='';
+const wings=w==='all'?Object.keys(WINGS):[w];wings.forEach(wn=>{WINGS[wn].stories.forEach((s,i)=>{html+=`<label style="display:flex;align-items:center;gap:8px;padding:4px 6px;cursor:pointer;font-family:var(--mono);font-size:10px;border-bottom:1px solid var(--border-dim);"><input type="checkbox" class="batch-cb" data-wing="${wn}" data-idx="${i}" style="accent-color:var(--blood-bright);"><span style="color:${WINGS[wn].col};min-width:30px;">W${wn}</span><span style="flex:1;color:var(--ash);">${s.t}</span><span style="color:var(--gold);font-size:9px;">${s.pw}</span></label>`;});});c.innerHTML=html;}
+function batchSelectAll(){document.querySelectorAll('.batch-cb').forEach(cb=>cb.checked=true);}
+function batchClearAll(){document.querySelectorAll('.batch-cb').forEach(cb=>cb.checked=false);}
+function addToQueue(){document.querySelectorAll('.batch-cb:checked').forEach(cb=>{const w=cb.dataset.wing,idx=parseInt(cb.dataset.idx);if(!batchQueue.find(q=>q.w===w&&q.i===idx)){batchQueue.push({w,i:idx,title:WINGS[w].stories[idx].t,pw:WINGS[w].stories[idx].pw,wingName:WINGS[w].name});}cb.checked=false;});renderQueue();}
+function renderQueue(){const c=document.getElementById('queueList');document.getElementById('queueCount').textContent=batchQueue.length+' items';if(!batchQueue.length){c.innerHTML='<div style="text-align:center;padding:20px;color:var(--ash-dim);font-family:var(--mono);font-size:10px;">Queue empty — add stories above</div>';return;}
+c.innerHTML=batchQueue.map((q,i)=>`<div class="batch-item"><span style="color:${WINGS[q.w].col};min-width:30px;">W${q.w}</span><span style="flex:1;color:var(--ash);">${q.title}</span><span style="color:var(--gold);font-size:9px;">${q.pw}</span><span class="batch-remove" onclick="batchQueue.splice(${i},1);renderQueue();">✕</span></div>`).join('');}
+async function generateBatch(){if(!batchQueue.length)return;const btn=document.getElementById('batchGenBtn');btn.disabled=true;const wrap=document.getElementById('batchProgWrap');wrap.classList.add('show');const results=[];
+for(let qi=0;qi<batchQueue.length;qi++){const q=batchQueue[qi];document.getElementById('batchProgMsg').textContent=`Generating ${qi+1}/${batchQueue.length}: ${q.title.substring(0,40)}...`;document.getElementById('batchProgFill').style.width=Math.round((qi/batchQueue.length)*100)+'%';
+try{const B=brand();const ctx=`Wing ${q.w}: ${q.wingName} | Story: "${q.title}" | Power word: "${q.pw}"`;
+const{text:titles}=await claude(B,`Generate 5 YouTube horror titles for "${q.title}" in Wing ${q.w} (${q.wingName}). Single-story, 12+ words each, SEO optimised. Label (REAL)/(SEMI-REAL)/(FICTIONAL). Format: TITLE 1: ... through TITLE 5: ... RECOMMENDED: [pick]`,1500);
+const{text:script}=await claude(B,`Write a FULL horror narration script for "${q.title}" (Wing ${q.w}: ${q.wingName}). Follow Mr. Skeleton method: HOOK (3-5 sentences) + BUILDUP (2000+ chars) + EVENT CORE (1500+ chars) + RESOLUTION (800+ chars) + OUTRO. Include ElevenLabs pacing markers. Label classification with source.`,4096);
+const pkg={titles,script,wing:q.w,title:q.title,date:new Date().toISOString()};localStorage.setItem(`am_pkg_w${q.w}_s${q.i}`,JSON.stringify(pkg));setFileState(q.w,q.i,'scripted');results.push({title:q.title,wing:q.w,success:true,wordCount:script.split(/\s+/).length});
+}catch(err){results.push({title:q.title,wing:q.w,success:false,error:err.message});}}
+document.getElementById('batchProgFill').style.width='100%';document.getElementById('batchProgMsg').textContent=`✓ Batch complete: ${results.filter(r=>r.success).length}/${results.length} generated`;
+const rc=document.getElementById('batchResults');rc.innerHTML=`<div class="card"><div class="card-head">▌ BATCH RESULTS</div><div class="card-body">${results.map(r=>`<div style="padding:6px 0;border-bottom:1px solid var(--border-dim);font-family:var(--mono);font-size:10px;"><span style="color:${r.success?'var(--green)':'var(--blood-bright)'};">${r.success?'✓':'✕'}</span> W${r.wing} — ${r.title.substring(0,40)}${r.success?' — '+r.wordCount+' words':' — '+r.error}</div>`).join('')}<div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--gold);">Total words: ${results.filter(r=>r.success).reduce((s,r)=>s+r.wordCount,0).toLocaleString()} | Scripts: ${results.filter(r=>r.success).length}</div></div></div>`;
+batchQueue=[];renderQueue();btn.disabled=false;}
+
+// ═══ CHECKLIST ═══
+const chkItems=[{t:'AI content label enabled in YouTube Studio',c:'cat-p',cat:'Policy'},{t:'AI disclosure text in first 2 lines of description',c:'cat-p',cat:'Policy'},{t:'Made for Kids → OFF',c:'cat-p',cat:'Policy'},{t:'Quillbot compliance pass on EVENT CORE sections',c:'cat-p',cat:'Policy'},{t:'CapCut export has no gore or graphic wound visuals',c:'cat-p',cat:'Policy'},{t:'Thumbnail passes 18% mobile readability rule',c:'cat-t',cat:'Thumbnail'},{t:'Thumbnail max 3 elements — no blood or gore',c:'cat-t',cat:'Thumbnail'},{t:'3 A/B/C thumbnail variations uploaded to YouTube Test',c:'cat-t',cat:'Thumbnail'},{t:'Epidemic Sound only — no uncleared music',c:'cat-l',cat:'Legal'},{t:'True crime: victims by first name or initials only',c:'cat-l',cat:'Legal'},{t:'Script labelled Real/Semi-Real/Fictional with sources',c:'cat-l',cat:'Legal'},{t:'Title SEO-optimised with emotional curiosity language',c:'cat-s',cat:'SEO'},{t:'First 2 description lines are hook visible in search',c:'cat-s',cat:'SEO'},{t:'20 tags added — niche + broad horror keywords',c:'cat-s',cat:'SEO'},{t:'End screen, cards, pinned comment question ready',c:'cat-e',cat:'Engage'}];
+let chkState=JSON.parse(localStorage.getItem('am_chk')||'[]');if(chkState.length!==15)chkState=new Array(15).fill(false);
+function renderChk(){document.getElementById('chkList').innerHTML=chkItems.map((item,i)=>`<div class="ci"><div class="cb2${chkState[i]?' done':''}" onclick="toggleChk(${i})">${chkState[i]?'✓':''}</div><span style="flex:1;text-decoration:${chkState[i]?'line-through':'none'};color:${chkState[i]?'var(--ash-dim)':'var(--ash)'};">${item.t}</span><span class="ccat ${item.c}">${item.cat}</span></div>`).join('');const d=chkState.filter(Boolean).length;document.getElementById('cpf').style.width=Math.round(d/15*100)+'%';document.getElementById('cpl').textContent=d+'/15'+(d===15?' — READY TO UPLOAD ✓':'');localStorage.setItem('am_chk',JSON.stringify(chkState));}
+function toggleChk(i){chkState[i]=!chkState[i];renderChk();}
+function resetChk(){chkState.fill(false);renderChk();}
+
+// ═══ DATA EXPORT/IMPORT ═══
+function exportData(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('am_'))data[k]=localStorage.getItem(k);}const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archivist_midnight_backup_'+new Date().toISOString().split('T')[0]+'.json';a.click();}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=function(ev){try{const data=JSON.parse(ev.target.result);Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));alert('Data imported successfully. Reloading...');location.reload();}catch(err){alert('Invalid JSON file.');}};r.readAsText(f);}
+function clearAllData(){const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('am_')&&k!=='am_key')keys.push(k);}keys.forEach(k=>localStorage.removeItem(k));alert('All production data cleared. Reloading...');location.reload();}
+
+// ═══ INIT ═══
+window.addEventListener('load',()=>{const k=localStorage.getItem('am_key');if(k){document.getElementById('apiKey').value=k;document.getElementById('apiKey2').value=k;document.getElementById('keySaved').classList.add('show');}['ch','mo','em','au'].forEach(f=>{const el=document.getElementById('s-'+f);const sv=localStorage.getItem('am_'+f);if(el&&sv)el.value=sv;});loadWingStories();buildFilesPage();buildDashboard();renderChk();initBatch();renderQueue();});
+</script>
+</body>
+</html>
